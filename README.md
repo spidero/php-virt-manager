@@ -5,13 +5,27 @@
 
 Web panel for libvirt/KVM written in PHP (Smarty 5, Bootstrap 5).
 
-Manage virtual machines from the browser: a dashboard with live charts,
-graphical and text consoles, machines from cloud images with cloud-init or
-from ISO (BIOS/UEFI, Secure Boot, TPM), live device changes, snapshots with
-schedules, networks and storage pools, host device passthrough, users with
-roles and a REST API - deployable with one script on nginx or as a Docker
-container (`ghcr.io/spidero/php-virt-manager`). Interface in English, German,
-Norwegian, Polish, Spanish and Ukrainian.
+Manage virtual machines on your existing libvirt hosts from the browser: a
+dashboard with live charts and usage history, graphical and text consoles,
+machines from cloud images with cloud-init or from ISO (BIOS/UEFI, Secure
+Boot, TPM), import from VMware, VirtualBox and Hyper-V (OVA, VMDK, VHDX),
+live device changes, snapshots and full backups with schedules, networks and
+storage pools, host device passthrough, tags, users with roles and quotas,
+LDAP / Active Directory login, notifications (ntfy, Slack, Teams, e-mail),
+Prometheus metrics and a REST API - deployable with one script on nginx or as
+a Docker container (`ghcr.io/spidero/php-virt-manager`). Five looks with
+light and dark modes; interface in English, German, Norwegian, Polish,
+Spanish and Ukrainian.
+
+**Contents:** [Quick start with Docker](#quick-start-with-docker) ·
+[Features](#features) · [Screenshots](#screenshots) ·
+[Requirements](#requirements-without-docker) · [Deployment](#deployment) ·
+[Configuration](#configuration) · [Users and roles](#users-and-roles) ·
+[LDAP](#ldap--active-directory-login) · [Backups](#backups) ·
+[Import](#import) · [Notifications](#notifications) ·
+[Prometheus metrics](#prometheus-metrics) · [Cloud images](#cloud-images) ·
+[REST API](#rest-api) · [Console](#console) · [Development](#development) ·
+[Security notes](#security-notes)
 
 ![Machine details](.github/screenshots/vm-details.png)
 
@@ -120,7 +134,8 @@ Choose ports that are free on the host (`ss -tlnp`).
 | Volume                    | Contents                                               |
 |---------------------------|--------------------------------------------------------|
 | `/var/run/libvirt` (bind) | host libvirt socket; the container joins its group automatically |
-| `/app/data`               | user database (with the usage history of the charts), action log, login lock data, console tokens, temporary downloads |
+| `/app/data`               | user database (with the usage history of the charts), action log, login lock data, console tokens, temporary downloads and uploads, backups (`data/backups`) |
+| `/app/data/backups` (optional) | machine backups on their own disk or NFS share, e.g. `-v /srv/pvm-backups:/app/data/backups` |
 | `/etc/nginx/ssl`          | `cert.pem`, `key.pem` - a self-signed pair is generated if missing |
 
 Your own certificate: put `cert.pem` (full chain) and `key.pem` into a host
@@ -194,10 +209,13 @@ them in bug reports.
   the charts switch between live, 1 h, 6 h, 24 h, 7 and 30 days (minute
   values kept 48 h, hourly averages and maxima 90 days, see `$stats_history*`
   in `config-default.php`), also `GET /domains/{name}/history` in the API
+- tags on machines (e.g. `web`, `production`, `team-a`): shown in the
+  machine table, which filters by a tag; set on the machine page or with the
+  API (`PUT /domains/{name}/tags`, `GET /domains?tag=`)
 - five looks chosen in the profile (Classic, Graphite, Amber, Terminal, Neon;
-  default `$ui_theme` in `config.php`), each with a light and a dark mode
-- light/dark theme (system preference or the icon in the menu), interface in
-  English, German, Norwegian (bokmål), Polish, Spanish and Ukrainian
+  default `$ui_theme` in `config.php`), each in a light and a dark mode
+  (system preference or the icon in the menu); interface in English, German,
+  Norwegian (bokmål), Polish, Spanish and Ukrainian
 
 **Machines**
 
@@ -237,24 +255,6 @@ them in bug reports.
 
 **Consoles**
 
-- import from VMware, VirtualBox or Hyper-V: an OVA (memory, vCPUs, disks
-  and firmware from the OVF) or a disk image (VMDK, VHDX, VHD, VDI, qcow2,
-  raw) - uploaded in the browser, downloaded from a URL or taken from a
-  storage pool; disks are converted to qcow2, Windows gets SATA disks and an
-  e1000e network card so it boots without virtio drivers
-- notifications to ntfy, Slack/Mattermost, Microsoft Teams, Discord, any
-  JSON webhook or e-mail (SMTP): failed background tasks and schedules,
-  crashed machines, low space in storage pools or the backup directory, new
-  releases
-- Prometheus metrics (`metrics.php`): hosts, machines (CPU, memory, disk and
-  network counters, state, tags), storage pools, backups and background jobs
-- tags on machines (e.g. `web`, `production`, `team-a`): shown in the
-  machine table, which filters by a tag; set on the machine page or with the
-  API (`PUT /domains/{name}/tags`, `GET /domains?tag=`)
-- backups: full copies of a machine (definition and disks) to the backup
-  directory, also of running machines (disks frozen for the copy, consistent
-  with the QEMU guest agent), on demand or on a schedule with retention;
-  restored as a new machine, also after the original was deleted
 - graphical console (noVNC) with key combinations (Ctrl+Alt+Del,
   Ctrl+Alt+F1...), full screen and "type text" (sends text as key presses,
   e.g. a password - a shared clipboard needs an agent in the guest), SPICE to
@@ -275,6 +275,18 @@ them in bug reports.
   profiles fill in recommended values - Windows 10/11/Server get Hyper-V
   enlightenments, a local time clock and either the virtio-win drivers ISO as
   a second CD-ROM (virtio disk and NIC) or a SATA disk and e1000e NIC
+
+**Backups and import**
+
+- backups: full copies of a machine (definition and disks) to the backup
+  directory, also of running machines (disks frozen for the copy, consistent
+  with the QEMU guest agent), on demand or on a schedule with retention;
+  restored as a new machine, also after the original was deleted
+- import from VMware, VirtualBox or Hyper-V: an OVA (memory, vCPUs, disks
+  and firmware from the OVF) or a disk image (VMDK, VHDX, VHD, VDI, qcow2,
+  raw) - uploaded in the browser, downloaded from a URL or taken from a
+  storage pool; disks are converted to qcow2, Windows gets SATA disks and an
+  e1000e network card so it boots without virtio drivers
 
 **Storage and networks**
 
@@ -299,6 +311,15 @@ them in bug reports.
 - REST API with per-user tokens (same permissions as the user's role)
 - background task queue with progress bars, action log with rotation
 
+**Monitoring**
+
+- notifications to ntfy, Slack/Mattermost, Microsoft Teams, Discord, any
+  JSON webhook or e-mail (SMTP): failed background tasks and schedules,
+  crashed machines, low space in storage pools or the backup directory, new
+  releases
+- Prometheus metrics (`metrics.php`): hosts, machines (CPU, memory, disk and
+  network counters, state, tags), storage pools, backups and background jobs
+
 ## Screenshots
 
 | | |
@@ -313,13 +334,18 @@ them in bug reports.
 | **Catalog** of cloud images, synchronized from GitHub | **Networks** - new networks, DHCP range, static addresses |
 | ![Background tasks](.github/screenshots/jobs.png) | ![Users and roles](.github/screenshots/users.png) |
 | **Background tasks** with progress | **Users** with roles and quotas |
-| ![Action log](.github/screenshots/action-log.png) | |
-| **Action log** - who did what and when | |
+| ![Import](.github/screenshots/import.png) | ![Action log](.github/screenshots/action-log.png) |
+| **Import** - OVA, VMDK, VHDX and other disk images from VMware, VirtualBox or Hyper-V | **Action log** - who did what and when |
+
+![Looks](.github/screenshots/looks.png)
+
+**Looks** - Graphite, Amber (dark), Terminal (dark) and Neon; each look has a light and a dark mode, every user picks one in the profile.
 
 ## Requirements (without Docker)
 
 - PHP >= 8.2 with the libvirt and SQLite extensions (Debian/Ubuntu:
-  `php-libvirt-php`, `php-sqlite3`)
+  `php-libvirt-php`, `php-sqlite3`); `php-ldap` for LDAP login
+- `qemu-utils` (`qemu-img`) for importing VHDX images
 - composer
 - access to the libvirt socket (the PHP user must be in the `libvirt` group)
 - for the browser console: nginx, websockify and noVNC (see Deployment)
@@ -405,9 +431,13 @@ supported only with the nginx configuration from `deploy/`.
 
 See `config-default.php`: time zone (default: the system zone), libvirt
 connections (`$connections`, each can be read-only), first administrator,
-login lockout (`$login_max_attempts`, `$login_lock_seconds`), data directory,
-action log rotation, console settings and the cloud image catalog
-(`$cloud_catalog_url`, `$cloud_catalog_auto_sync`, `$cloud_images`).
+login lockout (`$login_max_attempts`, `$login_lock_seconds`), LDAP login
+(`$ldap_*`), default look (`$ui_theme`), data directory, backup directory
+(`$backup_dir`), notifications (`$notify_space_percent`, SMTP `$smtp_*`),
+action log rotation, usage history (`$stats_history*`), console settings, the
+update check and the cloud image catalog (`$cloud_catalog_url`,
+`$cloud_catalog_auto_sync`, `$cloud_images`). Older `config.php` files keep
+working: missing settings get their defaults.
 
 ### Remote hypervisors
 
@@ -685,6 +715,15 @@ the image to `ghcr.io`.
   these ports.
 - The XML editor and host device passthrough are limited to administrators:
   both can give a machine access to host resources.
+- LDAP: use `ldaps://` or `$ldap_starttls`, otherwise passwords travel in clear
+  text to the directory server; keep at least one local administrator.
+- API tokens act with the role of their owner - also for `metrics.php`; give
+  Prometheus a token of a `viewer` account.
+- Backups contain full disk copies: keep `$backup_dir` readable only by the
+  panel user (the default `data/backups` is), and protect NFS shares used
+  for it.
+- Import accepts uploads up to 256 GB on `import.php` only (operators and
+  administrators); other pages keep the nginx default limit.
 - Report vulnerabilities privately, see [SECURITY.md](.github/SECURITY.md).
 
 ## Contributing and contact

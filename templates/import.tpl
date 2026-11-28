@@ -23,15 +23,15 @@
         </div>
       </div>
       <div class="row">
-        <div class="col-md-12 mb-3">
+        <div class="col-md-12 mb-3" data-import-source="upload">
           <label class="form-label" for="file">{'File'|t} <small class="text-body-secondary">({'upload limit %s'|t:$upload_limit})</small></label>
           <input type="file" class="form-control" id="file" name="file" accept=".ova,.ovf,.vmdk,.vhdx,.vhd,.vdi,.qcow2,.img,.raw">
         </div>
-        <div class="col-md-12 mb-3">
+        <div class="col-md-12 mb-3" data-import-source="url">
           <label class="form-label" for="url">URL</label>
           <input type="url" class="form-control" id="url" name="url" value="{$form.url}" placeholder="https://example.com/appliance.ova">
         </div>
-        <div class="col-md-12 mb-3">
+        <div class="col-md-12 mb-3" data-import-source="volume">
           <label class="form-label" for="volume">{'File in a storage pool'|t}</label>
           <select class="form-select" id="volume" name="volume">
             <option value="">-</option>

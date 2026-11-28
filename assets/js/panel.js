@@ -426,6 +426,19 @@
     });
   });
 
+  // import form: only the field of the chosen source is shown
+  var importSources = document.querySelectorAll('input[name="source"]');
+  if (document.querySelector('[data-import-source]')) {
+    var showSource = function () {
+      var checked = document.querySelector('input[name="source"]:checked');
+      document.querySelectorAll('[data-import-source]').forEach(function (el) {
+        el.classList.toggle('d-none', !checked || el.getAttribute('data-import-source') !== checked.value);
+      });
+    };
+    importSources.forEach(function (radio) { radio.addEventListener('change', showSource); });
+    showSource();
+  }
+
   // new user form: LDAP accounts have no password in the panel
   document.querySelectorAll('[data-toggle-password]').forEach(function (select) {
     var password = select.form && select.form.querySelector('input[name="password"]');
