@@ -242,6 +242,10 @@ them in bug reports.
   raw) - uploaded in the browser, downloaded from a URL or taken from a
   storage pool; disks are converted to qcow2, Windows gets SATA disks and an
   e1000e network card so it boots without virtio drivers
+- notifications to ntfy, Slack/Mattermost, Microsoft Teams, Discord, any
+  JSON webhook or e-mail (SMTP): failed background tasks and schedules,
+  crashed machines, low space in storage pools or the backup directory, new
+  releases
 - tags on machines (e.g. `web`, `production`, `team-a`): shown in the
   machine table, which filters by a tag; set on the machine page or with the
   API (`PUT /domains/{name}/tags`, `GET /domains?tag=`)
@@ -514,6 +518,26 @@ and the Docker image work the same way.
   into `data/tmp`, limited to 256 GB by the php-fpm pool; for very large files
   copy them into a pool directory and choose *File in a storage pool* (VHDX
   this way is not supported, libvirt does not recognize it).
+
+## Notifications
+
+Administrators add channels on the *Notifications* page and choose the
+events for each; *Test* sends a message at once.
+
+| Channel | Address |
+|---------|---------|
+| ntfy | topic URL, e.g. `https://ntfy.sh/my-topic` (title and priority as headers) |
+| Slack, Mattermost, Discord | incoming webhook URL |
+| Microsoft Teams | URL of a *Post to a channel when a webhook request is received* workflow (Adaptive Card) |
+| JSON | any URL; receives `{"event", "title", "message", "host", "time"}` |
+| E-mail | addresses separated by commas; SMTP server in `config.php` (`$smtp_host`, `$smtp_port`, `$smtp_security` = `starttls`/`ssl`/`none`, `$smtp_user`, `$smtp_password`, `$smtp_from`) |
+
+Failed background tasks and schedules are sent when they happen. Crashed
+machines (all connections), free space below `$notify_space_percent` (default
+10 %) in a storage pool or the backup directory, and a new release are checked
+by `bin/cron.php` every minute; each is reported once and again only after it
+was cleared and comes back. Delivery problems are shown on the page and in the
+action log.
 
 ## Cloud images
 

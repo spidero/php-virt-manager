@@ -150,6 +150,8 @@ function job_run_queue(array $handlers, $time_limit) {
         catch (Throwable $e) {
             job_finish($job['id'], false, $e->getMessage());
             action_log($job['type'], $params['name'] ?? '', false, $e->getMessage(), $job['username']);
+            notify_event('job_failed', (JOB_LABELS[$job['type']] ?? $job['type']).' failed: '.($params['name'] ?? ''),
+                'Job #'.$job['id'].' ('.$job['type'].', started by '.$job['username'].', connection '.$job['conn'].') failed: '.$e->getMessage());
         }
         $done[] = '#'.$job['id'].' '.$job['type'];
     }

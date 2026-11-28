@@ -65,6 +65,18 @@ $data_dir = __DIR__.'/data';
 // (Docker: mount a volume at /app/data/backups or set this to the mount point)
 $backup_dir = '';
 
+// notifications (channels are added on the Notifications page): free space below
+// this percentage of a storage pool or of the backup directory is reported
+$notify_space_percent = 10;
+// SMTP server for e-mail notifications; $smtp_security: starttls (port 587),
+// ssl (port 465) or none (port 25); $smtp_port 0 = the default of the security mode
+$smtp_host = '';
+$smtp_port = 0;
+$smtp_security = 'starttls';
+$smtp_user = '';
+$smtp_password = '';
+$smtp_from = '';                            // default: php-virt-manager@<host name>
+
 // action log rotation (bin/cron.php): size limit and number of kept files
 $action_log_max_bytes = 5 * 1024 * 1024;
 $action_log_keep = 5;

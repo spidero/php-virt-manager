@@ -31,6 +31,7 @@ require_once __DIR__.'/schedules.php';
 require_once __DIR__.'/backup.php';
 require_once __DIR__.'/tags.php';
 require_once __DIR__.'/import.php';
+require_once __DIR__.'/notify.php';
 require_once __DIR__.'/api.php';
 
 // $GLOBALS works both at file scope (web, cron) and when included from a function (tests)
@@ -54,6 +55,13 @@ $GLOBALS['stats_history_days']   ??= 90;
 $GLOBALS['timezone']             ??= system_timezone();
 $GLOBALS['ui_theme']             ??= 'classic';
 $GLOBALS['backup_dir']           ??= '';
+$GLOBALS['notify_space_percent'] ??= 10;
+$GLOBALS['smtp_host']            ??= '';
+$GLOBALS['smtp_port']            ??= 0;
+$GLOBALS['smtp_security']        ??= 'starttls';
+$GLOBALS['smtp_user']            ??= '';
+$GLOBALS['smtp_password']        ??= '';
+$GLOBALS['smtp_from']            ??= '';
 $GLOBALS['ldap_enabled']         ??= false;
 $GLOBALS['ldap_uri']             ??= '';
 $GLOBALS['ldap_starttls']        ??= false;

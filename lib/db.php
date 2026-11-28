@@ -194,6 +194,19 @@ const DB_MIGRATIONS = [
         ) WITHOUT ROWID',
         'CREATE INDEX machine_tags_tag ON machine_tags (conn, tag)',
     ],
+    16 => [
+        // notification channels (lib/notify.php): events = comma-separated NOTIFY_EVENTS keys
+        'CREATE TABLE notify_channels (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            type TEXT NOT NULL,
+            target TEXT NOT NULL,
+            events TEXT NOT NULL,
+            enabled INTEGER NOT NULL DEFAULT 1,
+            created_at INTEGER NOT NULL,
+            last_sent INTEGER,
+            last_status TEXT
+        )',
+    ],
 ];
 
 function db() {

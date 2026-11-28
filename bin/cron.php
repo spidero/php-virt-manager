@@ -35,6 +35,7 @@ function cron_run_once() {
         'snapshot schedules'  => fn() => implode('; ', schedule_run_due(time())),
         'cloud image catalog' => fn() => cloud_catalog_sync_due(time()) ? cloud_catalog_sync()['message'] : '',
         'update check'        => fn() => update_check_due(time()) ? json_encode(update_check()) : '',
+        'notifications'       => fn() => notify_check(time()),
         'usage history'       => fn() => $stats_history ? history_collect(time()) : '',
         // long-running jobs last, with a limit so the next minute's run is not delayed much
         'jobs'                => fn() => implode(', ', job_run_queue(JOB_HANDLERS, 50)),

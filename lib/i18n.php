@@ -59,6 +59,9 @@ const I18N_DYNAMIC = [
     'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
     'NAT', 'routed', 'isolated', 'virtio', 'QXL', 'VGA', 'Bochs', 'none', 'Intel HDA (ich9)', 'Intel HDA (ich6)', 'AC97', 'reset', 'power off', 'pause', 'Linux / other', 'Windows 11', 'Windows 10', 'Windows Server 2022/2025', 'Directory', 'NFS share', 'LVM volume group', 'iSCSI target', 'Whole disk (partitions)', 'ZFS pool', 'Ceph RBD', 'Volume copy', 'Volume move', 'ISO download', 'Migration',
     'Backup', 'Restore from backup', 'Import',
+    // notification events (NOTIFY_EVENTS)
+    'Background task failed (backup, restore, import, clone, migration...)', 'Scheduled snapshot or backup failed',
+    'Machine crashed', 'Low free space in a storage pool or the backup directory', 'New release of php-virt-manager',
     // looks (UI_THEMES)
     'Classic', 'Graphite', 'Amber', 'Terminal', 'Neon',
     'Cloning', 'Image download', 'Machine from cloud image', 'Hard disk', 'CD/DVD', 'Network (PXE)', 'Rebooting machine, it may take some time', 'Suspending machine', 'Resuming machine',

@@ -88,6 +88,10 @@ function schedule_run_due($now) {
         $status = schedule_run($s, $connections[$s['conn']] ?? null, $now);
         db_query('UPDATE schedules SET last_run = ?, last_status = ? WHERE id = ?', [$now, $status['message'], $s['id']]);
         action_log($s['kind'] === 'backup' ? 'scheduled_backup' : 'scheduled_snapshot', $s['domain'], $status['ok'], $status['message'], 'scheduler');
+        if (!$status['ok']) {
+            notify_event('schedule_failed', 'Scheduled '.$s['kind'].' of '.$s['domain'].' failed',
+                'Schedule #'.$s['id'].' ('.$s['kind'].', '.$s['frequency'].') on connection '.$s['conn'].': '.$status['message']);
+        }
         $done[] = $s['domain'].': '.$status['message'];
     }
     return $done;

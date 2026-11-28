@@ -56,6 +56,7 @@
     <a href="users.php" class="list-group-item list-group-item-action py-2{if $page=='users'} active{/if}">{'Users'|t}</a>
 {/if}
 {if $can.admin}
+    <a href="notifications.php" class="list-group-item list-group-item-action py-2{if $page=='notifications'} active{/if}">{'Notifications'|t}</a>
     <a href="connections.php" class="list-group-item list-group-item-action py-2{if $page=='connections'} active{/if}">{'Connections'|t}</a>
 {/if}
   </div>
