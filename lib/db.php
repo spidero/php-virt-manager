@@ -184,6 +184,16 @@ const DB_MIGRATIONS = [
         // schedules make snapshots or backups (lib/backup.php)
         'ALTER TABLE schedules ADD COLUMN kind TEXT NOT NULL DEFAULT \'snapshot\' CHECK (kind IN (\'snapshot\', \'backup\'))',
     ],
+    15 => [
+        // tags of machines (lib/tags.php)
+        'CREATE TABLE machine_tags (
+            conn TEXT NOT NULL,
+            name TEXT NOT NULL,
+            tag TEXT NOT NULL,
+            PRIMARY KEY (conn, name, tag)
+        ) WITHOUT ROWID',
+        'CREATE INDEX machine_tags_tag ON machine_tags (conn, tag)',
+    ],
 ];
 
 function db() {

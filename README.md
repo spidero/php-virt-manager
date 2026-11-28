@@ -237,6 +237,9 @@ them in bug reports.
 
 **Consoles**
 
+- tags on machines (e.g. `web`, `production`, `team-a`): shown in the
+  machine table, which filters by a tag; set on the machine page or with the
+  API (`PUT /domains/{name}/tags`, `GET /domains?tag=`)
 - backups: full copies of a machine (definition and disks) to the backup
   directory, also of running machines (disks frozen for the copy, consistent
   with the QEMU guest agent), on demand or on a schedule with retention;

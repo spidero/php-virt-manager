@@ -603,6 +603,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException(t('Error: %s', libvirt_get_last_error()));
             }
             machine_owner_set(connection_current_key(), $node, null);
+            machine_tags_set(connection_current_key(), $node, []);
             $deleted = [];
             $errors = [];
             foreach ($disk_paths as $target => $path) {

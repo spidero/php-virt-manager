@@ -361,11 +361,12 @@ function volume_new_xml($name, $capacity_gb) {
         ."<target><format type='qcow2'/></target></volume>";
 }
 
-// after a rename: starred machines and snapshot schedules follow the new name
+// after a rename: starred machines, schedules, owner and tags follow the new name
 function domain_rename_references($conn, $old, $new) {
     db_query('UPDATE favorites SET name = ? WHERE conn = ? AND name = ?', [$new, $conn, $old]);
     db_query('UPDATE schedules SET domain = ? WHERE conn = ? AND domain = ?', [$new, $conn, $old]);
     machine_owner_rename($conn, $old, $new);
+    machine_tags_rename($conn, $old, $new);
 }
 
 // Linux input key codes of a text typed into a machine (US keyboard layout):
@@ -409,4 +410,5 @@ function domain_move_references($from_conn, $to_conn, $name) {
     db_query('UPDATE OR IGNORE favorites SET conn = ? WHERE conn = ? AND name = ?', [$to_conn, $from_conn, $name]);
     db_query('UPDATE schedules SET conn = ? WHERE conn = ? AND domain = ?', [$to_conn, $from_conn, $name]);
     machine_owner_move($from_conn, $to_conn, $name);
+    machine_tags_move($from_conn, $to_conn, $name);
 }

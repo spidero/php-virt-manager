@@ -858,4 +858,12 @@ return [
     'sudo with a password needs a password for the user.' => 'sudo з паролем потребує пароля користувача.',
     'sudo with the password' => 'sudo з паролем',
     'sudo without a password' => 'sudo без пароля',
+    'At most %d tags per machine.' => 'Щонайбільше %d тегів на машину.',
+    'Invalid tag "%s": up to 32 letters, digits, . _ - (starting with a letter or digit).' => 'Неправильний тег "%s": до 32 літер, цифр, . _ - (починається з літери чи цифри).',
+    'Tags' => 'Теги',
+    'Tags saved.' => 'Теги збережено.',
+    'add tags' => 'додати теги',
+    'all' => 'усі',
+    'e.g. web production team-a' => 'напр. web production team-a',
+    'edit tags' => 'змінити теги',
 ];

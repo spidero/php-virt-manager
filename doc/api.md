@@ -128,12 +128,13 @@ Configured hypervisors. `current` marks the one used by this request.
 
 ### GET /domains
 
-Machines with their state.
+Machines with their state and tags. `?tag=web` lists only the machines with
+that tag.
 
 ```json
 [
-  {"name": "azure linux", "state": "running", "state_id": 1},
-  {"name": "web-01", "state": "shut off", "state_id": 5}
+  {"name": "azure linux", "state": "running", "state_id": 1, "tags": []},
+  {"name": "web-01", "state": "shut off", "state_id": 5, "tags": ["production", "web"]}
 ]
 ```
 
@@ -170,6 +171,19 @@ created from cloud images have it).
   "graphics": {"type": "vnc", "port": 5901, "listen": "127.0.0.1"}
 }
 ```
+
+### PUT /domains/{name}/tags
+
+`operator`, or the owner (user/localadmin). Replaces the tags of the machine;
+`GET /domains/{name}` returns them in `tags`.
+
+```json
+{"tags": ["web", "production"]}
+```
+
+Tags are stored in lowercase: up to 32 letters, digits, `.`, `_`, `-`,
+starting with a letter or digit, at most 20 per machine. Response:
+`{"ok": true, "tags": ["production", "web"]}`; an empty list removes all.
 
 ### GET /domains/{name}/stats
 

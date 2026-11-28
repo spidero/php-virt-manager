@@ -858,4 +858,12 @@ return [
     'sudo with a password needs a password for the user.' => 'sudo con contraseña necesita una contraseña para el usuario.',
     'sudo with the password' => 'sudo con la contraseña',
     'sudo without a password' => 'sudo sin contraseña',
+    'At most %d tags per machine.' => 'Como máximo %d etiquetas por máquina.',
+    'Invalid tag "%s": up to 32 letters, digits, . _ - (starting with a letter or digit).' => 'Etiqueta no válida "%s": hasta 32 letras, dígitos, . _ - (empezando por letra o dígito).',
+    'Tags' => 'Etiquetas',
+    'Tags saved.' => 'Etiquetas guardadas.',
+    'add tags' => 'añadir etiquetas',
+    'all' => 'todas',
+    'e.g. web production team-a' => 'p. ej. web produccion equipo-a',
+    'edit tags' => 'editar etiquetas',
 ];

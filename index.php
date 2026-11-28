@@ -28,10 +28,18 @@ foreach (array_filter(domain_list($con), fn($d) => in_array($d['name'], $visible
 }
 $smarty->assign('state_counts', $state_counts);
 
+// tags: filter chips with the number of visible machines, ?tag= limits the table
+$tags = tags_by_machine(connection_current_key());
+$tag_filter = (string)($_GET['tag'] ?? '');
+$smarty->assign('tag_counts', tags_count($tags, $visible));
+$smarty->assign('tag_filter', $tag_filter);
+$shown = $tag_filter === '' ? $visible : array_values(array_filter($visible, fn($n) => in_array($tag_filter, $tags[$n] ?? [], true)));
+
 // machine table: texts and percentages for the first render, panel.js updates CPU and memory
 $pct = fn($part, $whole) => $whole > 0 ? (int)min(100, round($part / $whole * 100)) : 0;
 $vms = [];
-foreach (domain_overview($con, $visible) as $vm) {
+foreach (domain_overview($con, $shown) as $vm) {
+    $vm['tags'] = $tags[$vm['name']] ?? [];
     $vm['mem_pct'] = $pct($vm['mem_used'], $vm['mem_total']);
     $vm['mem_text'] = $vm['active'] && $vm['mem_source'] !== ''
         ? t('%s of %s', format_bytes($vm['mem_used']), format_bytes($vm['mem_total']))

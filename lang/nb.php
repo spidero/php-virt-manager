@@ -858,4 +858,12 @@ return [
     'sudo with a password needs a password for the user.' => 'sudo med passord krever et passord for brukeren.',
     'sudo with the password' => 'sudo med passordet',
     'sudo without a password' => 'sudo uten passord',
+    'At most %d tags per machine.' => 'Høyst %d tagger per maskin.',
+    'Invalid tag "%s": up to 32 letters, digits, . _ - (starting with a letter or digit).' => 'Ugyldig tagg "%s": opptil 32 bokstaver, sifre, . _ - (starter med bokstav eller siffer).',
+    'Tags' => 'Tagger',
+    'Tags saved.' => 'Taggene er lagret.',
+    'add tags' => 'legg til tagger',
+    'all' => 'alle',
+    'e.g. web production team-a' => 'f.eks. web produksjon team-a',
+    'edit tags' => 'rediger tagger',
 ];

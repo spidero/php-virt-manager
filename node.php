@@ -103,6 +103,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ok = true;
         }
     }
+    elseif ($action === 'tags') {
+        try {
+            $tags = tags_parse((string)($_POST['tags'] ?? ''));
+        }
+        catch (InvalidArgumentException $e) {
+            flash_set('danger', $e->getMessage());
+            redirect($node_url);
+        }
+        machine_tags_set(connection_current_key(), $node, $tags);
+        $details = implode(', ', $tags);
+        $message = t('Tags saved.');
+        $ok = true;
+    }
     elseif ($action === 'backup_create') {
         $id = backup_queue(connection_current_key(), $node, current_user()['username']);
         if (!$id) {
@@ -212,6 +225,7 @@ $schedules = schedule_list(connection_current_key(), $node);
 $smarty->assign('schedules', array_values(array_filter($schedules, fn($s) => $s['kind'] === 'snapshot')));
 $smarty->assign('backup_schedules', array_values(array_filter($schedules, fn($s) => $s['kind'] === 'backup')));
 $smarty->assign('backups', backup_list(connection_current_key(), $node));
+$smarty->assign('tags', machine_tags(connection_current_key(), $node));
 $smarty->assign('can_restore', can('view') && can('create') && !$readonly);
 // spice in the persistent definition decides whether the switch button is shown
 $inactive_xml = domain_xml($res, true);

@@ -19,6 +19,7 @@ const API_ROUTES = [
     ['POST',   '#^/v1/domains/([^/]+)/snapshots/([^/]+)/revert$#', 'api_snapshot_revert', 'machine'],
     ['DELETE', '#^/v1/domains/([^/]+)/snapshots/([^/]+)$#',        'api_snapshot_delete', 'machine'],
     ['POST',   '#^/v1/domains/([^/]+)/clone$#',                    'api_domain_clone',    'create'],
+    ['PUT',    '#^/v1/domains/([^/]+)/tags$#',                     'api_domain_tags',     'machine'],
     ['GET',    '#^/v1/domains/([^/]+)/backups$#',                  'api_domain_backups',  'machine'],
     ['POST',   '#^/v1/domains/([^/]+)/backups$#',                  'api_backup_create',   'machine'],
     ['GET',    '#^/v1/backups$#',                                  'api_backups',         'view'],
@@ -113,10 +114,29 @@ function api_connections($con) {
     return $list;
 }
 
+// ?tag= lists only the machines with the tag
 function api_domains($con) {
     $visible = machine_filter_visible(array_column(domain_list($con), 'name'));
-    return array_values(array_map(fn($d) => ['name' => $d['name'], 'state' => $d['label'], 'state_id' => $d['id']],
-        array_filter(domain_list($con), fn($d) => in_array($d['name'], $visible, true))));
+    $tags = tags_by_machine(connection_current_key());
+    $tag = (string)($_GET['tag'] ?? '');
+    $list = array_filter(domain_list($con), fn($d) => in_array($d['name'], $visible, true)
+        && ($tag === '' || in_array($tag, $tags[$d['name']] ?? [], true)));
+    return array_values(array_map(fn($d) => ['name' => $d['name'], 'state' => $d['label'], 'state_id' => $d['id'],
+        'tags' => $tags[$d['name']] ?? []], $list));
+}
+
+// replaces the tags of the machine: {"tags": ["web", "production"]}
+function api_domain_tags($con, $name) {
+    api_lookup($con, $name, 'operate');
+    try {
+        $tags = tags_parse((array)(api_json_body()['tags'] ?? []));
+    }
+    catch (InvalidArgumentException $e) {
+        throw new ApiError($e->getMessage(), 400);
+    }
+    machine_tags_set(connection_current_key(), $name, $tags);
+    action_log('tags', $name, true, implode(', ', $tags).' (api)');
+    return ['ok' => true, 'tags' => $tags];
 }
 
 function api_domain($con, $name) {
@@ -136,6 +156,7 @@ function api_domain($con, $name) {
         'disks'      => $xml ? domain_disks($res, $xml) : [],
         'interfaces' => $xml ? domain_interfaces($res, $xml, $active) : [],
         'graphics'   => $xml ? domain_graphics($xml) : null,
+        'tags'       => machine_tags(connection_current_key(), $name),
     ];
 }
 

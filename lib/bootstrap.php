@@ -29,6 +29,7 @@ require_once __DIR__.'/update.php';
 require_once __DIR__.'/owners.php';
 require_once __DIR__.'/schedules.php';
 require_once __DIR__.'/backup.php';
+require_once __DIR__.'/tags.php';
 require_once __DIR__.'/api.php';
 
 // $GLOBALS works both at file scope (web, cron) and when included from a function (tests)

@@ -871,4 +871,12 @@ return [
     'sudo with a password needs a password for the user.' => 'sudo z hasłem wymaga hasła użytkownika.',
     'sudo with the password' => 'sudo z hasłem',
     'sudo without a password' => 'sudo bez hasła',
+    'At most %d tags per machine.' => 'Najwyżej %d tagów na maszynę.',
+    'Invalid tag "%s": up to 32 letters, digits, . _ - (starting with a letter or digit).' => 'Nieprawidłowy tag "%s": do 32 liter, cyfr, . _ - (na początku litera lub cyfra).',
+    'Tags' => 'Tagi',
+    'Tags saved.' => 'Tagi zapisane.',
+    'add tags' => 'dodaj tagi',
+    'all' => 'wszystkie',
+    'e.g. web production team-a' => 'np. web produkcja zespol-a',
+    'edit tags' => 'edytuj tagi',
 ];

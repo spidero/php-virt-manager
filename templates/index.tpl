@@ -99,6 +99,15 @@
     <span>{'Machines'|t}</span>
     <small class="text-body-secondary">{count($vms)}</small>
   </div>
+{if $tag_counts}
+  <div class="card-body py-2 border-bottom d-flex flex-wrap align-items-center gap-1 small">
+    <span class="text-body-secondary me-1">{'Tags'|t}:</span>
+    <a href="index.php" class="badge rounded-pill text-decoration-none {if $tag_filter==''}text-bg-primary{else}text-bg-light border{/if}">{'all'|t}</a>
+{foreach $tag_counts as $tag => $n}
+    <a href="index.php?tag={$tag|escape:'url'}" class="badge rounded-pill text-decoration-none {if $tag_filter==$tag}text-bg-primary{else}text-bg-light border{/if}">{$tag} <span class="opacity-75">{$n}</span></a>
+{/foreach}
+  </div>
+{/if}
   <div class="table-responsive">
   <table class="table table-hover align-middle mb-0 vm-table">
     <thead class="small text-body-secondary">
@@ -110,7 +119,7 @@
         <td class="text-nowrap">
           {include file="star.tpl" name=$vm.name back='index'}
           <a href="node.php?node={$vm.name|escape:'url'}" class="fw-semibold text-decoration-none ms-1">{$vm.name}</a>
-          <div class="small text-body-secondary vm-sub">{if $vm.title}{$vm.title} - {/if}{'%d vCPU'|t:$vm.vcpus}</div>
+          <div class="small text-body-secondary vm-sub">{if $vm.title}{$vm.title} - {/if}{'%d vCPU'|t:$vm.vcpus}{foreach $vm.tags as $tag} <a href="index.php?tag={$tag|escape:'url'}" class="badge rounded-pill text-bg-light border text-decoration-none fw-normal">{$tag}</a>{/foreach}</div>
         </td>
         <td><span class="badge rounded-pill text-bg-{$vm.color}" data-vm-badge>{$vm.label|t}</span></td>
         <td class="small text-nowrap">

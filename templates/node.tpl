@@ -20,7 +20,24 @@
 {if $vm_description}
     <div class="small text-body-secondary mb-1" style="white-space: pre-line">{$vm_description}</div>
 {/if}
-    <p class="text-body-secondary mb-3"><small>UUID: {$domain_uuid}{if $owner} &middot; {'owner'|t}: {$owner}{/if}</small></p>
+    <p class="text-body-secondary mb-2"><small>UUID: {$domain_uuid}{if $owner} &middot; {'owner'|t}: {$owner}{/if}</small></p>
+    <div class="mb-3 d-flex flex-wrap align-items-center gap-1">
+{foreach $tags as $tag}
+      <a href="index.php?tag={$tag|escape:'url'}" class="badge rounded-pill text-bg-light border text-decoration-none">{$tag}</a>
+{/foreach}
+{if $allow.operate}
+      <details class="d-inline-block">
+        <summary class="small text-body-secondary">{if $tags}{'edit tags'|t}{else}{'add tags'|t}{/if}</summary>
+        <form method="post" action="node.php" class="d-flex gap-1 mt-1">
+          <input type="hidden" name="csrf" value="{$csrf_token}">
+          <input type="hidden" name="node" value="{$node}">
+          <input type="hidden" name="action" value="tags">
+          <input type="text" name="tags" value="{$tags|join:' '}" class="form-control form-control-sm" style="min-width: 18rem" placeholder="{'e.g. web production team-a'|t}" aria-label="{'Tags'|t}">
+          <button type="submit" class="btn btn-outline-primary btn-sm">{'Save'|t}</button>
+        </form>
+      </details>
+{/if}
+    </div>
 
 {if $allow.operate}
     <div class="mb-3">

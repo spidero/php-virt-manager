@@ -60,7 +60,9 @@ paths:
       tags: [machines]
       summary: List machines
       description: Required role - viewer; user/localadmin get only their own machines.
-      parameters: [{$ref: '#/components/parameters/conn'}]
+      parameters:
+        - {$ref: '#/components/parameters/conn'}
+        - {name: tag, in: query, required: false, schema: {type: string}, description: 'only machines with this tag'}
       responses:
         '200':
           description: Machines
@@ -245,6 +247,39 @@ paths:
             example: {name: web-02, disks: {vda: copy, vdb: share}}
       responses:
         '200': {$ref: '#/components/responses/JobCreated'}
+        '4XX': {$ref: '#/components/responses/Error'}
+        '5XX': {$ref: '#/components/responses/Error'}
+
+  /domains/{name}/tags:
+    put:
+      operationId: setDomainTags
+      tags: [machines]
+      summary: Replace the tags of a machine
+      description: Required role - operator, or the owner (user/localadmin).
+      parameters: [{$ref: '#/components/parameters/name'}, {$ref: '#/components/parameters/conn'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tags]
+              properties:
+                tags:
+                  type: array
+                  maxItems: 20
+                  items: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{0,31}$'}
+            example: {tags: [web, production]}
+      responses:
+        '200':
+          description: Saved (sorted, lowercase)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean}
+                  tags: {type: array, items: {type: string}}
         '4XX': {$ref: '#/components/responses/Error'}
         '5XX': {$ref: '#/components/responses/Error'}
 
@@ -532,10 +567,12 @@ components:
         name: {type: string}
         state: {$ref: '#/components/schemas/DomainState'}
         state_id: {type: integer, description: 'libvirt virDomainState (1 running, 3 paused, 5 shut off)'}
+        tags: {type: array, items: {type: string}}
 
     Domain:
       type: object
       properties:
+        tags: {type: array, items: {type: string}}
         name: {type: string}
         uuid: {type: string, format: uuid}
         title: {type: string, description: 'set on the edit page, empty when none'}
