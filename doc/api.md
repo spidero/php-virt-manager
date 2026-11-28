@@ -24,6 +24,7 @@ recorded in the same action log.
   - [Snapshots](#snapshots)
   - [Clone](#post-domainsnameclone)
   - [Backups](#backups)
+  - [Import](#post-import)
   - [Cloud images](#cloud-images)
   - [Background jobs](#background-jobs)
   - [Networks and storage pools](#networks-and-storage-pools)
@@ -445,6 +446,32 @@ as a background job.
 
 Response: `{"ok": true, "job": 13}`. Validation problems return `400` with
 all messages in `error`.
+
+### POST /import
+
+`operator` (roles with both view and create). Imports a machine from an OVA
+(VMware, VirtualBox) or a disk image (VMDK, VHDX, VHD, VDI, qcow2, raw) as a
+background job; disks are converted to qcow2 in the storage pool. Uploading a
+file is possible in the panel only.
+
+```json
+{"source": "url", "url": "https://example.com/appliance.ova", "name": "appliance", "pool": "default", "start": true}
+```
+
+| Field | Required | Default | Notes |
+|-------|----------|---------|-------|
+| `source` | no | `url` | `url`, or `volume` for a file already in a storage pool |
+| `url` | for `url` | | http(s) address of the file |
+| `volume` | for `volume` | | `pool/volume name`; the file itself is kept |
+| `name` | yes | | name of the new machine |
+| `pool` | yes | | storage pool for the converted disks |
+| `memory`, `vcpus` | no | from the OVF, else 2048 / 2 | |
+| `firmware` | no | from the OVF, else `bios` | `bios` or `efi` |
+| `os` | no | from the OVF, else `linux` | `windows` gets SATA disks and an e1000e network card |
+| `network` | no | `default` | like `POST /cloud` |
+| `start` | no | false | |
+
+Response: `{"ok": true, "job": 31}`.
 
 ### Background jobs
 

@@ -25,6 +25,7 @@ const API_ROUTES = [
     ['GET',    '#^/v1/backups$#',                                  'api_backups',         'view'],
     ['POST',   '#^/v1/backups/([^/]+)/([^/]+)/restore$#',          'api_backup_restore',  'restore'],
     ['POST',   '#^/v1/cloud$#',                                    'api_cloud_create',    'create'],
+    ['POST',   '#^/v1/import$#',                                   'api_import',          'restore'],
     ['GET',    '#^/v1/cloud/images$#',                             'api_cloud_images',    'catalog'],
     ['GET',    '#^/v1/ssh-keys$#',                                 'api_ssh_keys',        'catalog'],
     ['GET',    '#^/v1/jobs$#',                                     'api_jobs',            'jobs'],
@@ -302,6 +303,22 @@ function api_backup_restore($con, $machine, $backup_id) {
     $id = job_create('backup_restore', ['conn' => connection_current_key(), 'machine' => $machine, 'backup' => $backup['id'],
         'name' => $name, 'pool' => $pool, 'start' => !empty($body['start'])] + owner_job_params());
     action_log('backup_restore_queued', $name, true, $machine.' '.$backup['id'].' (job #'.$id.', api)');
+    return ['ok' => true, 'job' => $id];
+}
+
+// imports a machine from a URL or a file in a storage pool (uploads only in the panel)
+function api_import($con) {
+    api_require_writable();
+    $body = api_json_body();
+    if (($body['source'] ?? '') === 'upload') {
+        throw new ApiError('uploads are possible in the panel only; use source url or volume', 400);
+    }
+    ['errors' => $errors, 'params' => $params] = import_request($con, $body);
+    if ($errors) {
+        throw new ApiError(implode(' ', $errors), 400);
+    }
+    $id = job_create('import', $params + owner_job_params());
+    action_log('import_queued', $params['name'], true, ($params['url'] ?: $params['volume']).' (job #'.$id.', api)');
     return ['ok' => true, 'job' => $id];
 }
 

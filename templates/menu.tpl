@@ -25,6 +25,9 @@
 {if $allow.create}
     <a href="cloud.php" class="btn btn-outline-primary btn-sm w-100{if $favorites} mt-2{/if}">+ {'From cloud image'|t}</a>
     <a href="create.php" class="btn btn-outline-secondary btn-sm w-100 mt-1">+ {'From ISO'|t}</a>
+{if $can.view}
+    <a href="import.php" class="btn btn-outline-secondary btn-sm w-100 mt-1">+ {'Import (OVA, VMDK...)'|t}</a>
+{/if}
 {/if}
   </div>
 {/if}

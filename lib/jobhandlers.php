@@ -12,6 +12,7 @@ const JOB_HANDLERS = [
     'volume_move'    => 'job_volume_move',
     'backup'         => 'job_backup',
     'backup_restore' => 'job_backup_restore',
+    'import'         => 'job_import',
 ];
 
 // params: name, dest (connection key), copy_storage; a running machine moves live,

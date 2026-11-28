@@ -412,6 +412,38 @@ paths:
         '4XX': {$ref: '#/components/responses/Error'}
         '5XX': {$ref: '#/components/responses/Error'}
 
+  /import:
+    post:
+      operationId: importMachine
+      tags: [cloud]
+      summary: Import a machine from an OVA or a disk image (background job)
+      description: VMDK, VHDX, VHD, VDI, qcow2 and raw disks are converted to qcow2 in the pool; an OVA also gives memory, vCPUs and firmware. Required role - operator or admin.
+      parameters: [{$ref: '#/components/parameters/conn'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, pool]
+              properties:
+                source: {type: string, enum: [url, volume], default: url}
+                url: {type: string, format: uri}
+                volume: {type: string, description: 'pool/volume name of a file in a storage pool'}
+                name: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'}
+                pool: {type: string}
+                memory: {type: integer, description: 'MB; default from the OVF or 2048'}
+                vcpus: {type: integer}
+                firmware: {type: string, enum: [bios, efi]}
+                os: {type: string, enum: [linux, windows]}
+                network: {type: string, default: default}
+                start: {type: boolean, default: false}
+            example: {source: url, url: 'https://example.com/appliance.ova', name: appliance, pool: default, start: true}
+      responses:
+        '200': {$ref: '#/components/responses/JobCreated'}
+        '4XX': {$ref: '#/components/responses/Error'}
+        '5XX': {$ref: '#/components/responses/Error'}
+
   /jobs:
     get:
       operationId: listJobs
@@ -718,7 +750,7 @@ components:
       type: object
       properties:
         id: {type: integer}
-        type: {type: string, enum: [clone, cloud_create, image_download, volume_clone, iso_download, migrate, volume_move, backup, backup_restore]}
+        type: {type: string, enum: [clone, cloud_create, image_download, volume_clone, iso_download, migrate, volume_move, backup, backup_restore, import]}
         target: {type: [string, 'null']}
         status: {type: string, enum: [queued, running, done, failed]}
         progress: {type: [integer, 'null'], minimum: 0, maximum: 100, description: 'percent of the current phase'}

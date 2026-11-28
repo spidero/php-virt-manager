@@ -237,6 +237,11 @@ them in bug reports.
 
 **Consoles**
 
+- import from VMware, VirtualBox or Hyper-V: an OVA (memory, vCPUs, disks
+  and firmware from the OVF) or a disk image (VMDK, VHDX, VHD, VDI, qcow2,
+  raw) - uploaded in the browser, downloaded from a URL or taken from a
+  storage pool; disks are converted to qcow2, Windows gets SATA disks and an
+  e1000e network card so it boots without virtio drivers
 - tags on machines (e.g. `web`, `production`, `team-a`): shown in the
   machine table, which filters by a tag; set on the machine page or with the
   API (`PUT /domains/{name}/tags`, `GET /domains?tag=`)
@@ -492,6 +497,23 @@ and the Docker image work the same way.
   pool; CD/DVD images that no longer exist are ejected. UEFI variables and TPM
   state are not part of a backup.
 - Not supported: network disks (RBD, iSCSI URLs) and disks with a backing file.
+
+## Import
+
+*+ Import (OVA, VMDK...)* in the menu (roles operator and admin) or
+`POST /import` in the API.
+
+- The file type is recognized by its content: an OVA is unpacked (only the
+  OVF and the disks it lists), its OVF gives memory, vCPUs, the disk order,
+  Windows or not, and UEFI; fields filled in the form take precedence.
+- Disks are uploaded to the storage pool and copied into
+  `<name>-disk<N>.qcow2`; libvirt converts VMDK, VHD and VDI on the
+  hypervisor (remote hosts work too). VHDX is converted with `qemu-img` on the
+  panel host first (`qemu-utils`, included in the Docker image).
+- Browser uploads go through nginx without buffering (`deploy/nginx.conf.in`)
+  into `data/tmp`, limited to 256 GB by the php-fpm pool; for very large files
+  copy them into a pool directory and choose *File in a storage pool* (VHDX
+  this way is not supported, libvirt does not recognize it).
 
 ## Cloud images
 

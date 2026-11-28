@@ -16,6 +16,7 @@ const JOB_LABELS = [
     'volume_move'    => 'Volume move',
     'backup'         => 'Backup',
     'backup_restore' => 'Restore from backup',
+    'import'         => 'Import',
 ];
 
 // bin/cron.php is considered stopped when it has not run for this long

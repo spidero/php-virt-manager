@@ -153,7 +153,7 @@ fill() {
 fill "$APP_DIR/deploy/nginx.conf.in" > /etc/nginx/sites-enabled/php-virt-manager
 rm -f /etc/php/8.5/fpm/pool.d/www.conf
 fill "$APP_DIR/deploy/php-fpm-pool.conf.in" > /etc/php/8.5/fpm/pool.d/php-virt-manager.conf
-mkdir -p /run/php "$APP_DIR/data/tokens"
+mkdir -p /run/php "$APP_DIR/data/tokens" "$APP_DIR/data/tmp"
 chown -R www-data:www-data "$APP_DIR/data"
 
 # login and addresses: first address of the host (host networking), else the hostname

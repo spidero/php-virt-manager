@@ -12,3 +12,8 @@ pm.max_children = 5
 pm.process_idle_timeout = 60s
 php_admin_value[error_log] = /dev/stderr
 php_admin_flag[display_errors] = off
+; machine import (import.php): uploads of disk images, written to the data directory
+php_admin_value[upload_max_filesize] = 256G
+php_admin_value[post_max_size] = 256G
+php_admin_value[max_input_time] = 7200
+php_admin_value[upload_tmp_dir] = @ROOT@/data/tmp
