@@ -43,8 +43,11 @@
 {if $can.audit}
     <a href="log.php" class="list-group-item list-group-item-action py-2{if $page=='log'} active{/if}">{'Action log'|t}</a>
 {/if}
+{if $can.view}
+    <a href="backups.php" class="list-group-item list-group-item-action py-2{if $page=='backups'} active{/if}">{'Backups'|t}</a>
+{/if}
 {if $can.admin}
-    <a href="schedules.php" class="list-group-item list-group-item-action py-2{if $page=='schedules'} active{/if}">{'Snapshot schedules'|t}</a>
+    <a href="schedules.php" class="list-group-item list-group-item-action py-2{if $page=='schedules'} active{/if}">{'Schedules'|t}</a>
 {/if}
 {if $can.admin || $can.audit}
     <a href="users.php" class="list-group-item list-group-item-action py-2{if $page=='users'} active{/if}">{'Users'|t}</a>

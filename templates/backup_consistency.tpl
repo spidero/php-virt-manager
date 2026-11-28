@@ -1,0 +1,1 @@
+{* consistency of backup $b *}{if $b.consistency=='quiesced'}{'running, file systems frozen by the guest agent'|t}{elseif $b.consistency=='crash'}{'running, crash-consistent (no guest agent)'|t}{else}{'shut off'|t}{/if}

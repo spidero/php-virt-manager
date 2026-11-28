@@ -75,13 +75,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hour = (int)($_POST['hour'] ?? 0);
             $weekday = (int)($_POST['weekday'] ?? 0);
             $keep = (int)($_POST['keep'] ?? 0);
-            if (!in_array($frequency, SCHEDULE_FREQUENCIES, true) || $hour < 0 || $hour > 23 || $weekday < 0 || $weekday > 6 || $keep < 1 || $keep > 100) {
+            $kind = (string)($_POST['kind'] ?? 'snapshot');
+            if (!in_array($kind, SCHEDULE_KINDS, true) || !in_array($frequency, SCHEDULE_FREQUENCIES, true) || $hour < 0 || $hour > 23 || $weekday < 0 || $weekday > 6 || $keep < 1 || $keep > 100) {
                 flash_set('danger', t('Invalid schedule.'));
                 redirect($node_url);
             }
-            $id = schedule_create(connection_current_key(), $node, $frequency, $hour, $weekday, $keep, current_user()['username']);
-            $details = '#'.$id.' '.$frequency.', keep '.$keep;
-            $message = t('Snapshot schedule added.');
+            $id = schedule_create(connection_current_key(), $node, $frequency, $hour, $weekday, $keep, current_user()['username'], $kind);
+            $details = '#'.$id.' '.$kind.' '.$frequency.', keep '.$keep;
+            $message = $kind === 'backup' ? t('Backup schedule added.') : t('Snapshot schedule added.');
             $ok = true;
         }
         else {
@@ -96,11 +97,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             else {
                 schedule_delete($schedule['id']);
-                $message = t('Schedule deleted. Its snapshots were kept.');
+                $message = $schedule['kind'] === 'backup' ? t('Schedule deleted. Its backups were kept.') : t('Schedule deleted. Its snapshots were kept.');
             }
             $details = '#'.$schedule['id'];
             $ok = true;
         }
+    }
+    elseif ($action === 'backup_create') {
+        $id = backup_queue(connection_current_key(), $node, current_user()['username']);
+        if (!$id) {
+            flash_set('warning', t('A backup of %s is already queued or running.', $node));
+            redirect($node_url);
+        }
+        action_log('backup_queued', $node, true, 'job #'.$id);
+        flash_set('success', t('Backup of %s started in the background (job #%d).', $node, $id));
+        redirect('jobs.php');
     }
     elseif ($action === 'owner') {
         require_permission('admin', $node_url);
@@ -197,7 +208,11 @@ $smarty->assign('graphics', $xml ? domain_graphics($xml) : null);
 // text console of the running definition (port 0 = none)
 $smarty->assign('serial_port', $xml ? vm_serial_port($xml->asXML()) : 0);
 $smarty->assign('snapshots', domain_snapshots($res));
-$smarty->assign('schedules', schedule_list(connection_current_key(), $node));
+$schedules = schedule_list(connection_current_key(), $node);
+$smarty->assign('schedules', array_values(array_filter($schedules, fn($s) => $s['kind'] === 'snapshot')));
+$smarty->assign('backup_schedules', array_values(array_filter($schedules, fn($s) => $s['kind'] === 'backup')));
+$smarty->assign('backups', backup_list(connection_current_key(), $node));
+$smarty->assign('can_restore', can('view') && can('create') && !$readonly);
 // spice in the persistent definition decides whether the switch button is shown
 $inactive_xml = domain_xml($res, true);
 $smarty->assign('persistent_graphics', $inactive_xml ? domain_graphics($inactive_xml) : null);

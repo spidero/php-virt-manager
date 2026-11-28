@@ -1,8 +1,9 @@
 <?php
 
-// scheduled snapshots with retention, executed by bin/cron.php
+// scheduled snapshots and backups with retention, executed by bin/cron.php
 
 const SCHEDULE_FREQUENCIES = ['hourly', 'daily', 'weekly'];
+const SCHEDULE_KINDS = ['snapshot', 'backup'];
 const SCHEDULE_PREFIX = 'auto-';
 
 // start of the most recent scheduled slot at or before $now (local time)
@@ -58,9 +59,9 @@ function schedule_list($conn = null, $domain = null) {
     return db_query($sql.' ORDER BY conn, domain, id', $params)->fetchAll();
 }
 
-function schedule_create($conn, $domain, $frequency, $hour, $weekday, $keep, $user) {
-    db_query('INSERT INTO schedules (conn, domain, frequency, hour, weekday, keep, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [$conn, $domain, $frequency, $hour, $weekday, $keep, $user, time()]);
+function schedule_create($conn, $domain, $frequency, $hour, $weekday, $keep, $user, $kind = 'snapshot') {
+    db_query('INSERT INTO schedules (conn, domain, frequency, hour, weekday, keep, created_by, created_at, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [$conn, $domain, $frequency, $hour, $weekday, $keep, $user, time(), $kind]);
     return (int)db()->lastInsertId();
 }
 
@@ -86,7 +87,7 @@ function schedule_run_due($now) {
         }
         $status = schedule_run($s, $connections[$s['conn']] ?? null, $now);
         db_query('UPDATE schedules SET last_run = ?, last_status = ? WHERE id = ?', [$now, $status['message'], $s['id']]);
-        action_log('scheduled_snapshot', $s['domain'], $status['ok'], $status['message'], 'scheduler');
+        action_log($s['kind'] === 'backup' ? 'scheduled_backup' : 'scheduled_snapshot', $s['domain'], $status['ok'], $status['message'], 'scheduler');
         $done[] = $s['domain'].': '.$status['message'];
     }
     return $done;
@@ -103,6 +104,12 @@ function schedule_run(array $s, $conn, $now) {
     $res = $con ? libvirt_domain_lookup_by_name($con, $s['domain']) : false;
     if (!$res) {
         return ['ok' => false, 'message' => 'machine not found'];
+    }
+    if ($s['kind'] === 'backup') {
+        // long-running: done by the job queue, which also applies the retention
+        $job = backup_queue($s['conn'], $s['domain'], 'scheduler', (int)$s['id'], (int)$s['keep']);
+        return $job ? ['ok' => true, 'message' => 'backup queued (job #'.$job.')']
+            : ['ok' => false, 'message' => 'skipped, a backup of the machine is still queued or running'];
     }
     $name = schedule_snapshot_name($s, $now);
     if (!libvirt_domain_snapshot_create_xml($res, domain_snapshot_xml($name, 'scheduled ('.$s['frequency'].')'))) {

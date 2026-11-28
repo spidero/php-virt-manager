@@ -10,6 +10,8 @@ const JOB_HANDLERS = [
     'iso_download'   => 'job_iso_download',
     'migrate'        => 'job_migrate',
     'volume_move'    => 'job_volume_move',
+    'backup'         => 'job_backup',
+    'backup_restore' => 'job_backup_restore',
 ];
 
 // params: name, dest (connection key), copy_storage; a running machine moves live,

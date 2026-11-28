@@ -180,6 +180,10 @@ const DB_MIGRATIONS = [
         // look of the panel chosen in the profile (UI_THEMES), NULL = $ui_theme
         'ALTER TABLE users ADD COLUMN theme TEXT',
     ],
+    14 => [
+        // schedules make snapshots or backups (lib/backup.php)
+        'ALTER TABLE schedules ADD COLUMN kind TEXT NOT NULL DEFAULT \'snapshot\' CHECK (kind IN (\'snapshot\', \'backup\'))',
+    ],
 ];
 
 function db() {

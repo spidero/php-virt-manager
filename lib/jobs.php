@@ -14,6 +14,8 @@ const JOB_LABELS = [
     'iso_download'   => 'ISO download',
     'migrate'        => 'Migration',
     'volume_move'    => 'Volume move',
+    'backup'         => 'Backup',
+    'backup_restore' => 'Restore from backup',
 ];
 
 // bin/cron.php is considered stopped when it has not run for this long
@@ -39,9 +41,10 @@ function cron_stale() {
     return !db_query("SELECT COUNT(*) FROM jobs WHERE status = 'running'")->fetchColumn();
 }
 
-function job_create($type, array $params) {
+// $conn and $user default to the current request (bin/cron.php passes them for scheduled jobs)
+function job_create($type, array $params, $conn = null, $user = null) {
     db_query('INSERT INTO jobs (type, params, conn, username, created_at) VALUES (?, ?, ?, ?, ?)', [
-        $type, json_encode($params), connection_current_key(), current_user()['username'] ?? '-', time(),
+        $type, json_encode($params), $conn ?? connection_current_key(), $user ?? current_user()['username'] ?? '-', time(),
     ]);
     return (int)db()->lastInsertId();
 }

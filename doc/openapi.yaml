@@ -28,6 +28,8 @@ tags:
     description: Virtual machines - state, details, usage counters, power actions, cloning
   - name: snapshots
     description: Machine snapshots
+  - name: backups
+    description: Full machine backups (definition and disks) and restoring them
   - name: cloud
     description: Machines created from cloud images with cloud-init
   - name: jobs
@@ -241,6 +243,75 @@ paths:
                   description: 'per disk target: copy (default), share or skip'
                   additionalProperties: {type: string, enum: [copy, share, skip]}
             example: {name: web-02, disks: {vda: copy, vdb: share}}
+      responses:
+        '200': {$ref: '#/components/responses/JobCreated'}
+        '4XX': {$ref: '#/components/responses/Error'}
+        '5XX': {$ref: '#/components/responses/Error'}
+
+  /domains/{name}/backups:
+    get:
+      operationId: listDomainBackups
+      tags: [backups]
+      summary: Backups of a machine (newest first)
+      description: Required role - viewer, or the owner (user/localadmin).
+      parameters: [{$ref: '#/components/parameters/name'}, {$ref: '#/components/parameters/conn'}]
+      responses:
+        '200':
+          description: Backups
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Backup'}}
+        '4XX': {$ref: '#/components/responses/Error'}
+        '5XX': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createBackup
+      tags: [backups]
+      summary: Back up a machine (background job)
+      description: A running machine keeps running, its disks are frozen for the copy. Required role - operator, or the owner (user/localadmin). 409 when a backup of the machine is already queued or running.
+      parameters: [{$ref: '#/components/parameters/name'}, {$ref: '#/components/parameters/conn'}]
+      responses:
+        '200': {$ref: '#/components/responses/JobCreated'}
+        '4XX': {$ref: '#/components/responses/Error'}
+        '5XX': {$ref: '#/components/responses/Error'}
+
+  /backups:
+    get:
+      operationId: listBackups
+      tags: [backups]
+      summary: Backups of all machines of the connection, also of deleted machines
+      description: Required role - viewer.
+      parameters: [{$ref: '#/components/parameters/conn'}]
+      responses:
+        '200':
+          description: Backups
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Backup'}}
+        '4XX': {$ref: '#/components/responses/Error'}
+        '5XX': {$ref: '#/components/responses/Error'}
+
+  /backups/{machine}/{id}/restore:
+    post:
+      operationId: restoreBackup
+      tags: [backups]
+      summary: Restore a backup as a new machine (background job)
+      description: Required role - operator or admin.
+      parameters:
+        - {name: machine, in: path, required: true, schema: {type: string}, description: 'name of the backed-up machine'}
+        - {name: id, in: path, required: true, schema: {type: string, example: '20261128-210512'}}
+        - {$ref: '#/components/parameters/conn'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, pool]
+              properties:
+                name: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'}
+                pool: {type: string, description: 'active storage pool for the disks'}
+                start: {type: boolean, default: false}
+            example: {name: web-01-restored, pool: default, start: false}
       responses:
         '200': {$ref: '#/components/responses/JobCreated'}
         '4XX': {$ref: '#/components/responses/Error'}
@@ -546,6 +617,17 @@ components:
         description: {type: string}
         state: {type: string, description: 'machine state stored in the snapshot'}
         created: {type: integer, description: 'Unix time'}
+
+    Backup:
+      type: object
+      properties:
+        machine: {type: string}
+        id: {type: string, example: '20261128-210512'}
+        created: {type: integer, description: 'Unix time'}
+        size: {type: integer, description: 'bytes on disk'}
+        consistency: {type: string, enum: [shutoff, quiesced, crash]}
+        schedule: {type: [integer, 'null'], description: 'id of the schedule that made it'}
+        disks: {type: array, items: {type: string}, example: [vda]}
 
     CloudImage:
       type: object

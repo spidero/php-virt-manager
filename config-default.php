@@ -60,6 +60,11 @@ $ldap_timeout = 5;
 // console tokens (must not be served by the web server)
 $data_dir = __DIR__.'/data';
 
+// machine backups (definition + disks, read through libvirt); empty = $data_dir/backups.
+// Needs room for full disk copies - point it to a separate disk or a mounted NFS share
+// (Docker: mount a volume at /app/data/backups or set this to the mount point)
+$backup_dir = '';
+
 // action log rotation (bin/cron.php): size limit and number of kept files
 $action_log_max_bytes = 5 * 1024 * 1024;
 $action_log_keep = 5;

@@ -19,7 +19,7 @@ final class ApiTest extends TestCase
     public function testRouteAccess(): void
     {
         foreach (API_ROUTES as [$method, $pattern, $handler, $access]) {
-            $this->assertContains($access, ['catalog', 'machine', 'create', 'jobs'], $handler);
+            $this->assertContains($access, ['catalog', 'machine', 'create', 'jobs', 'view', 'restore'], $handler);
             if ($method !== 'GET') {
                 $this->assertNotSame('catalog', $access, $handler.' changes state');
             }

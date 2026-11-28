@@ -42,6 +42,7 @@ $smarty->error_reporting = E_ALL & ~E_NOTICE;
 $smarty->escape_html = true;
 // {'Text %s'|t:$arg} translates a string
 $smarty->registerPlugin('modifier', 't', 't');
+$smarty->registerPlugin('modifier', 'format_bytes', 'format_bytes');
 
 $smarty->assign('connection', $connection);
 $smarty->assign('connections', connections_list());

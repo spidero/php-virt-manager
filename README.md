@@ -237,6 +237,10 @@ them in bug reports.
 
 **Consoles**
 
+- backups: full copies of a machine (definition and disks) to the backup
+  directory, also of running machines (disks frozen for the copy, consistent
+  with the QEMU guest agent), on demand or on a schedule with retention;
+  restored as a new machine, also after the original was deleted
 - graphical console (noVNC) with key combinations (Ctrl+Alt+Del,
   Ctrl+Alt+F1...), full screen and "type text" (sends text as key presses,
   e.g. a password - a shared clipboard needs an agent in the guest), SPICE to
@@ -459,6 +463,30 @@ $ldap_default_role = '';                   // role for users in none of the grou
   clear text. A server error is written to the action log and is not counted as
   a failed login. API tokens of an LDAP account keep working until they are
   revoked or the account is deleted in the panel.
+
+## Backups
+
+A backup is a directory `$backup_dir/<connection>/<machine>/<date>/` with the
+definition (`domain.xml`), the disks (`vda.qcow2`, ...) and `manifest.json`.
+Disks are read through libvirt (`virsh vol-download`), so remote hypervisors
+and the Docker image work the same way.
+
+- **Running machines keep running.** Their disks get a temporary external
+  snapshot for the duration of the copy, then it is merged back
+  (`virsh blockcommit --pivot`). With the QEMU guest agent in the machine the
+  file systems are frozen first (*consistent*), otherwise the copy is like
+  after a power cut (*crash-consistent*).
+- **Where:** `$backup_dir` in `config.php` (default `data/backups`). Backups
+  are full copies - use a separate disk or an NFS share. Docker: mount it, e.g.
+  `-v /srv/pvm-backups:/app/data/backups`.
+- **Schedules:** on the machine page (*Backups* section) hourly, daily or
+  weekly with the number of backups to keep; manual backups are never removed
+  automatically.
+- **Restore:** on the *Backups* page, also for machines deleted since. The
+  backup becomes a new machine with new MAC addresses in the chosen storage
+  pool; CD/DVD images that no longer exist are ejected. UEFI variables and TPM
+  state are not part of a backup.
+- Not supported: network disks (RBD, iSCSI URLs) and disks with a backing file.
 
 ## Cloud images
 

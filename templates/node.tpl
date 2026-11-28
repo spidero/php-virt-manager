@@ -167,41 +167,7 @@
 {if $schedules || $allow.admin}
   <div class="card-body border-bottom">
     <h6>{'Automatic snapshots'|t}</h6>
-{foreach $schedules as $s}
-    <div class="d-flex flex-wrap align-items-center mb-1">
-      <span class="me-2">{include file="schedule_text.tpl"}</span>
-      {if !$s.enabled}<span class="badge text-bg-secondary me-2">{'paused'|t}</span>{/if}
-      <small class="text-body-secondary me-2">{if $s.last_run}{'last: %s'|t:($s.last_run|date_format:'%Y-%m-%d %H:%M')} - {$s.last_status}{/if}</small>
-{if $allow.admin}
-      {call action_button action='schedule_toggle' label=($s.enabled)?{'Pause'|t}:{'Resume'|t} class='btn-outline-secondary btn-sm' extra=['schedule'=>$s.id]}
-      {call action_button action='schedule_delete' label={'Delete'|t} class='btn-outline-danger btn-sm' extra=['schedule'=>$s.id] confirm={'Delete this schedule? Its snapshots are kept.'|t}}
-{/if}
-    </div>
-{/foreach}
-{if $allow.admin}
-    <form method="post" action="node.php" class="d-flex flex-wrap align-items-center gap-1 mt-2">
-      <input type="hidden" name="csrf" value="{$csrf_token}">
-      <input type="hidden" name="node" value="{$node}">
-      <input type="hidden" name="action" value="schedule_add">
-      <select name="frequency" class="form-select form-select-sm w-auto" aria-label="{'Frequency'|t}">
-        <option value="daily">{'daily'|t}</option><option value="hourly">{'hourly'|t}</option><option value="weekly">{'weekly'|t}</option>
-      </select>
-      <select name="weekday" class="form-select form-select-sm w-auto" aria-label="{'Weekday'|t}">
-{foreach $weekdays as $i => $day}
-        <option value="{$i}"{if $i==0} selected{/if}>{$day|t}</option>
-{/foreach}
-      </select>
-      <select name="hour" class="form-select form-select-sm w-auto" aria-label="{'Hour'|t}">
-{for $h=0 to 23}
-        <option value="{$h}"{if $h==2} selected{/if}>{$h|string_format:'%02d'}:00</option>
-{/for}
-      </select>
-      <label class="small ms-1" for="keep">{'keep'|t}</label>
-      <input type="number" id="keep" name="keep" value="7" min="1" max="100" class="form-control form-control-sm" style="width: 5rem">
-      <button type="submit" class="btn btn-outline-primary btn-sm">{'Add schedule'|t}</button>
-    </form>
-    <div class="form-text">{'Hour and weekday are ignored where they do not apply. Only the automatic snapshots of a schedule are removed by its retention.'|t}</div>
-{/if}
+    {include file="schedule_form.tpl" list=$schedules kind='snapshot'}
   </div>
 {/if}
 {if $allow.operate}
@@ -214,6 +180,40 @@
       <input type="text" name="description" class="form-control form-control-sm w-auto me-2 mb-1" placeholder="{'description'|t}">
       <button type="submit" class="btn btn-primary btn-sm mb-1">{'Create snapshot'|t}</button>
     </form>
+  </div>
+{/if}
+</div>
+
+<div class="card mb-3" id="backups">
+  <div class="card-header">{'Backups'|t}</div>
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>{'Created'|t}</th><th>{'Size'|t}</th><th>{'Consistency'|t}</th><th>{'Disks'|t}</th>{if $can_restore}<th></th>{/if}</tr></thead>
+    <tbody>
+{foreach $backups as $b}
+      <tr>
+        <td class="text-nowrap">{$b.created_at|date_format:'%Y-%m-%d %H:%M'}{if $b.schedule} <span class="badge text-bg-secondary">{'scheduled'|t}</span>{/if}</td>
+        <td class="text-nowrap">{$b.size|format_bytes}</td>
+        <td><small>{include file="backup_consistency.tpl"}</small></td>
+        <td><small>{foreach $b.disks as $d}{$d.target}{if !$d@last}, {/if}{/foreach}</small></td>
+{if $can_restore}
+        <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="backups.php?machine={$node|escape:'url'}&amp;backup={$b.id|escape:'url'}#restore">{'Restore'|t}</a></td>
+{/if}
+      </tr>
+{foreachelse}
+      <tr><td colspan="5">{'No backups'|t}</td></tr>
+{/foreach}
+    </tbody>
+  </table>
+{if $backup_schedules || $allow.admin}
+  <div class="card-body border-top">
+    <h6>{'Automatic backups'|t}</h6>
+    {include file="schedule_form.tpl" list=$backup_schedules kind='backup'}
+  </div>
+{/if}
+{if $allow.operate}
+  <div class="card-body border-top">
+    {call action_button action='backup_create' label={'Back up now'|t} class='btn-primary btn-sm'}
+    <div class="form-text">{'A copy of the definition and all disks in the backup directory. A running machine keeps running: its disks are frozen for the copy, consistently when the QEMU guest agent runs in it.'|t}</div>
   </div>
 {/if}
 </div>

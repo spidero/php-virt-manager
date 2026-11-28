@@ -23,6 +23,7 @@ recorded in the same action log.
   - [Power actions](#post-domainsnameactionsaction)
   - [Snapshots](#snapshots)
   - [Clone](#post-domainsnameclone)
+  - [Backups](#backups)
   - [Cloud images](#cloud-images)
   - [Background jobs](#background-jobs)
   - [Networks and storage pools](#networks-and-storage-pools)
@@ -317,6 +318,48 @@ background; the response contains the [job](#background-jobs) id.
 clone uses the same file - run only one machine at a time) or `skip` (left
 out). The clone gets a new UUID, new MAC addresses and automatic VNC/SPICE
 ports; CD/DVD images stay shared.
+
+### Backups
+
+Full copies of a machine (definition and disks) in the backup directory of
+the panel. A running machine keeps running: its disks are frozen for the copy
+(consistently when the QEMU guest agent runs in it).
+
+#### GET /domains/{name}/backups
+
+Backups of the machine, newest first. `consistency` is `shutoff`, `quiesced`
+(running, file systems frozen by the guest agent) or `crash` (running, no
+guest agent); `schedule` is the id of the schedule that made it, or `null`.
+
+```json
+[
+  {"machine": "web-01", "id": "20261128-210512", "created": 1795896312, "size": 1932735283,
+   "consistency": "quiesced", "schedule": null, "disks": ["vda"]}
+]
+```
+
+#### POST /domains/{name}/backups
+
+`operator`, or the owner (user/localadmin). Starts a backup in the
+background: `{"ok": true, "job": 21}`; `409` when a backup of the machine is
+already queued or running.
+
+#### GET /backups
+
+`viewer`. Backups of all machines of the connection, also of machines that
+were deleted since; same fields as above.
+
+#### POST /backups/{machine}/{id}/restore
+
+`operator` (roles with both view and create). Restores the backup as a new
+machine in a background job; the disks are uploaded to the storage pool.
+
+```json
+{"name": "web-01-restored", "pool": "default", "start": false}
+```
+
+Response: `{"ok": true, "job": 22}`. The new machine gets a new UUID and new
+MAC addresses; the original machine, if it still exists, is not changed.
 
 ### Cloud images
 

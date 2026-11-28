@@ -19,6 +19,10 @@ const API_ROUTES = [
     ['POST',   '#^/v1/domains/([^/]+)/snapshots/([^/]+)/revert$#', 'api_snapshot_revert', 'machine'],
     ['DELETE', '#^/v1/domains/([^/]+)/snapshots/([^/]+)$#',        'api_snapshot_delete', 'machine'],
     ['POST',   '#^/v1/domains/([^/]+)/clone$#',                    'api_domain_clone',    'create'],
+    ['GET',    '#^/v1/domains/([^/]+)/backups$#',                  'api_domain_backups',  'machine'],
+    ['POST',   '#^/v1/domains/([^/]+)/backups$#',                  'api_backup_create',   'machine'],
+    ['GET',    '#^/v1/backups$#',                                  'api_backups',         'view'],
+    ['POST',   '#^/v1/backups/([^/]+)/([^/]+)/restore$#',          'api_backup_restore',  'restore'],
     ['POST',   '#^/v1/cloud$#',                                    'api_cloud_create',    'create'],
     ['GET',    '#^/v1/cloud/images$#',                             'api_cloud_images',    'catalog'],
     ['GET',    '#^/v1/ssh-keys$#',                                 'api_ssh_keys',        'catalog'],
@@ -68,6 +72,8 @@ function api_access($role, $access) {
         'jobs'    => role_allows($role, 'operate') || role_allows($role, 'create'),
         // lists needed to create machines (images, keys, pools, networks, connections)
         'catalog' => role_allows($role, 'view') || role_allows($role, 'create'),
+        // restoring sees backups of all machines and creates one
+        'restore' => role_allows($role, 'view') && role_allows($role, 'create'),
         default   => role_allows($role, $access),
     };
 }
@@ -223,6 +229,58 @@ function api_domain_clone($con, $name) {
     }
     $id = job_create('clone', ['source' => $name, 'name' => $target, 'disks' => $modes] + owner_job_params());
     action_log('clone_queued', $name, true, $target.' (job #'.$id.', api)');
+    return ['ok' => true, 'job' => $id];
+}
+
+// backup as returned by the API (no local paths)
+function api_backup_row(array $b) {
+    return ['machine' => $b['machine'], 'id' => $b['id'], 'created' => (int)$b['created_at'], 'size' => (int)$b['size'],
+        'consistency' => $b['consistency'], 'schedule' => $b['schedule'], 'disks' => array_column($b['disks'], 'target')];
+}
+
+function api_domain_backups($con, $name) {
+    api_lookup($con, $name);
+    return array_map('api_backup_row', backup_list(connection_current_key(), $name));
+}
+
+function api_backup_create($con, $name) {
+    api_require_writable();
+    api_lookup($con, $name, 'operate');
+    $id = backup_queue(connection_current_key(), $name, current_user()['username']);
+    if (!$id) {
+        throw new ApiError('a backup of the machine is already queued or running', 409);
+    }
+    action_log('backup_queued', $name, true, 'job #'.$id.', api');
+    return ['ok' => true, 'job' => $id];
+}
+
+// backups of all machines of the connection, also of deleted ones
+function api_backups($con) {
+    $list = [];
+    foreach (backup_list_all(connection_current_key()) as $backups) {
+        array_push($list, ...array_map('api_backup_row', $backups));
+    }
+    return $list;
+}
+
+function api_backup_restore($con, $machine, $backup_id) {
+    api_require_writable();
+    $backup = backup_find(connection_current_key(), $machine, $backup_id);
+    if (!$backup) {
+        throw new ApiError('backup not found', 404);
+    }
+    $body = api_json_body();
+    $name = (string)($body['name'] ?? '');
+    $pool = (string)($body['pool'] ?? '');
+    if ($problem = backup_restore_problem($con, $backup, $name, $pool)) {
+        throw new ApiError($problem, str_contains($problem, 'exists') ? 409 : 400);
+    }
+    if (job_pending('backup_restore', 'name', $name)) {
+        throw new ApiError('machine already exists', 409);
+    }
+    $id = job_create('backup_restore', ['conn' => connection_current_key(), 'machine' => $machine, 'backup' => $backup['id'],
+        'name' => $name, 'pool' => $pool, 'start' => !empty($body['start'])] + owner_job_params());
+    action_log('backup_restore_queued', $name, true, $machine.' '.$backup['id'].' (job #'.$id.', api)');
     return ['ok' => true, 'job' => $id];
 }
 
