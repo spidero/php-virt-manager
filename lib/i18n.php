@@ -48,6 +48,8 @@ function t($text, ...$args) {
 
 // strings translated at runtime from variables (states, roles, messages kept in arrays)
 const I18N_DYNAMIC = [
+    // chart ranges (templates/node.tpl, index.tpl)
+    '1 h', '6 h', '24 h', '7 days', '30 days',
     'no state', 'running', 'blocked', 'paused', 'shutting down', 'shut off', 'crashed', 'suspended', 'unknown',
     'shutdown', 'shutoff', 'pmsuspended', 'disk-snapshot',
     'inactive', 'building', 'degraded', 'inaccessible',

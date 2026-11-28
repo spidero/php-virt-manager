@@ -59,7 +59,17 @@
 </div>
 
 <div class="card mt-3">
-  <div class="card-header">{'Host load'|t} <small class="text-body-secondary">({'last 5 minutes'|t})</small></div>
+  <div class="card-header">
+{if $stats_history}
+    <div class="btn-group btn-group-sm float-end" role="group" aria-label="{'Time range'|t}" data-range-switch data-empty-text="{'No data for this period yet'|t}">
+      <button type="button" class="btn btn-outline-secondary active" data-range="live">{'Live'|t}</button>
+{foreach ['1h' => '1 h', '6h' => '6 h', '24h' => '24 h', '7d' => '7 days', '30d' => '30 days'] as $r => $label}
+      <button type="button" class="btn btn-outline-secondary" data-range="{$r}">{$label|t}</button>
+{/foreach}
+    </div>
+{/if}
+    {'Host load'|t} <small class="text-body-secondary" data-range-note data-live-note="{'last 5 minutes'|t}" data-history-note="{'collected every minute'|t}">({'last 5 minutes'|t})</small>
+  </div>
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-6"><canvas class="w-100" style="height: 110px" data-series="host_cpu" data-labels="CPU" data-unit="%"></canvas></div>

@@ -1,4 +1,5 @@
-// php-virt-manager: live machine states and charts, polling stats.php every 5 s
+// php-virt-manager: live machine states and charts, polling stats.php every 5 s;
+// chart history ranges from history.php
 (function () {
   'use strict';
 
@@ -31,11 +32,20 @@
     });
   }
 
-  function push(key, value) {
+  // live samples: key => [{t, v}], the last LIVE_SECONDS up to liveTo (server time)
+  var LIVE_SECONDS = POINTS * INTERVAL / 1000;
+  var liveTo = 0;
+  function push(key, value, time) {
     var s = series[key] || (series[key] = []);
-    s.push(value);
-    if (s.length > POINTS) s.shift();
+    s.push({ t: time, v: value });
+    while (s.length && s[0].t < time - LIVE_SECONDS) s.shift();
+    liveTo = Math.max(liveTo, time);
   }
+
+  // selected range of the chart card ([data-range-switch]): 'live' or a history range
+  // loaded from history.php into history = {from, to, step, series: key => [{t, v}]}
+  var range = 'live';
+  var history = null;
 
   function format(value, unit) {
     if (unit === '%') return value.toFixed(1) + ' %';
@@ -44,7 +54,23 @@
     return (value < 10 ? value.toFixed(2) : value.toFixed(1)) + ' MB/s';
   }
 
-  // line chart of one or more series on a canvas
+  function formatTime(t, withDate) {
+    var options = { hour: '2-digit', minute: '2-digit' };
+    if (withDate) { options.day = '2-digit'; options.month = '2-digit'; }
+    return new Date(t * 1000).toLocaleString(document.documentElement.lang || undefined, options);
+  }
+
+  // point of a series nearest to time t, at most maxGap seconds away
+  function nearest(s, t, maxGap) {
+    var best = null;
+    s.forEach(function (p) {
+      if (Math.abs(p.t - t) <= maxGap && (!best || Math.abs(p.t - t) < Math.abs(best.t - t))) best = p;
+    });
+    return best;
+  }
+
+  // line chart of one or more series on a canvas, live or history, with the values
+  // under the mouse pointer in the legend
   function draw(canvas) {
     var keys = canvas.getAttribute('data-series').split(',');
     var labels = canvas.getAttribute('data-labels').split(',');
@@ -58,14 +84,25 @@
     ctx.scale(ratio, ratio);
     ctx.clearRect(0, 0, w, h);
 
+    var live = range === 'live';
+    var data = live ? series : (history ? history.series : {});
+    var to = live ? liveTo : (history ? history.to : 0);
+    var from = live ? to - LIVE_SECONDS : (history ? history.from : 0);
+    // points further apart are not joined (machine stopped, missed samples)
+    var gap = live ? INTERVAL / 1000 * 3 : (history ? history.step * 2.5 : 0);
+    var get = function (k) { return data[k] || []; };
+
     // fixed scale (data-max, e.g. host memory) or the highest value plus a margin
     var fixed = parseFloat(canvas.getAttribute('data-max') || '0');
     var max = unit === '%' ? 100 : 0;
-    keys.forEach(function (k) { (series[k] || []).forEach(function (v) { max = Math.max(max, v); }); });
+    keys.forEach(function (k) {
+      get(k).concat(get(k + '_max')).forEach(function (p) { if (p.v !== null) max = Math.max(max, p.v); });
+    });
     if (max === 0) max = 1;
     max = fixed > 0 ? fixed : max * (unit === '%' ? 1 : 1.15);
 
-    var top = 18, bottom = h - 4, left = 4, right = w - 4;
+    var top = 18, bottom = h - (live ? 4 : 16), left = 4, right = w - 4;
+    var xOf = function (t) { return left + (t - from) / Math.max(1, to - from) * (right - left); };
     ctx.strokeStyle = css('--bs-border-color', '#dee2e6');
     ctx.lineWidth = 1;
     [0, 0.5, 1].forEach(function (f) {
@@ -73,27 +110,72 @@
       ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
     });
 
-    ctx.font = '11px system-ui, sans-serif';
-    var legendX = left;
-    keys.forEach(function (k, i) {
-      var s = series[k] || [];
-      ctx.strokeStyle = colors[i % colors.length];
-      ctx.lineWidth = 2;
+    var line = function (s, color, width, alpha) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.globalAlpha = alpha;
       ctx.beginPath();
-      s.forEach(function (v, j) {
-        var x = right - (s.length - 1 - j) * (right - left) / (POINTS - 1);
-        var y = bottom - (v / max) * (bottom - top);
-        if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      var prevT = null;
+      s.forEach(function (p) {
+        if (p.v === null || p.t < from - gap) { prevT = null; return; }
+        var x = xOf(p.t), y = bottom - (Math.min(p.v, max) / max) * (bottom - top);
+        if (prevT === null || p.t - prevT > gap) {
+          ctx.moveTo(x, y);
+          // a single point would be invisible
+          ctx.lineTo(x + 0.5, y);
+        }
+        else ctx.lineTo(x, y);
+        prevT = p.t;
       });
       ctx.stroke();
-      var text = labels[i] + ': ' + (s.length ? format(s[s.length - 1], unit) : '-');
-      ctx.fillStyle = colors[i % colors.length];
+      ctx.globalAlpha = 1;
+    };
+
+    ctx.font = '11px system-ui, sans-serif';
+    var hover = canvas.hoverX !== undefined ? from + (canvas.hoverX - left) / (right - left) * (to - from) : null;
+    var legendX = left, empty = true;
+    keys.forEach(function (k, i) {
+      var s = get(k), color = colors[i % colors.length];
+      if (s.length) empty = false;
+      // hourly history: the hourly maximum as a faint line above the average
+      if (get(k + '_max').length) line(get(k + '_max'), color, 1, 0.35);
+      line(s, color, 2, 1);
+      var p = hover !== null ? nearest(s, hover, gap) : s[s.length - 1];
+      var text = labels[i] + ': ' + (p && p.v !== null ? format(p.v, unit) : '-');
+      var pMax = hover !== null && p ? nearest(get(k + '_max'), p.t, 1) : null;
+      if (pMax && pMax.v !== null) text += ' (max ' + format(pMax.v, unit) + ')';
+      ctx.fillStyle = color;
       ctx.fillText(text, legendX, 12);
       legendX += ctx.measureText(text).width + 14;
     });
+
     ctx.fillStyle = css('--bs-secondary-color', '#6c757d');
-    var maxText = format(max, unit);
-    ctx.fillText(maxText, right - ctx.measureText(maxText).width, 12);
+    var corner = format(max, unit);
+    if (hover !== null) {
+      corner = formatTime(hover, !live && to - from > 86400);
+      ctx.strokeStyle = css('--bs-secondary-color', '#6c757d');
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(canvas.hoverX + 0.5, top); ctx.lineTo(canvas.hoverX + 0.5, bottom); ctx.stroke();
+    }
+    ctx.fillText(corner, right - ctx.measureText(corner).width, 12);
+
+    if (!live) {
+      // time axis: start, middle and end of the range
+      var withDate = to - from > 86400;
+      [[from, 'left'], [(from + to) / 2, 'center'], [to, 'right']].forEach(function (a) {
+        ctx.textAlign = a[1];
+        ctx.fillText(formatTime(a[0], withDate), a[1] === 'left' ? left : (a[1] === 'right' ? right : (left + right) / 2), h - 3);
+      });
+      ctx.textAlign = 'left';
+      if (empty && history) {
+        var note = (document.querySelector('[data-range-switch]') || canvas).getAttribute('data-empty-text') || '';
+        ctx.fillText(note, (left + right - ctx.measureText(note).width) / 2, (top + bottom) / 2 + 4);
+      }
+    }
+  }
+
+  function drawAll() {
+    document.querySelectorAll('canvas[data-series]').forEach(draw);
   }
 
   function updateCharts(sample, time) {
@@ -101,17 +183,84 @@
       var dt = time - prev.time;
       if (dt > 0) {
         var d = function (k) { return Math.max(0, sample[k] - prev.sample[k]) / dt; };
-        push('cpu', Math.min(100, d('cpu_ns') / 1e9 / sample.vcpus * 100));
-        push('mem', sample.mem_rss / 1024);
-        push('disk_rd', d('disk_rd') / 1048576);
-        push('disk_wr', d('disk_wr') / 1048576);
-        push('net_rx', d('net_rx') / 1048576);
-        push('net_tx', d('net_tx') / 1048576);
+        push('cpu', Math.min(100, d('cpu_ns') / 1e9 / sample.vcpus * 100), time);
+        push('mem', sample.mem_rss / 1024, time);
+        push('disk_rd', d('disk_rd') / 1048576, time);
+        push('disk_wr', d('disk_wr') / 1048576, time);
+        push('net_rx', d('net_rx') / 1048576, time);
+        push('net_tx', d('net_tx') / 1048576, time);
       }
     }
     prev = { sample: sample, time: time };
-    document.querySelectorAll('canvas[data-series]').forEach(draw);
+    if (range === 'live') drawAll();
   }
+
+  // history.php fields => canvas series of the machine page (node) or the hypervisor page (host)
+  var HISTORY_KEYS = {
+    node: { cpu: ['cpu', 1], mem_mb: ['mem', 1], disk_rd: ['disk_rd', 1], disk_wr: ['disk_wr', 1], net_rx: ['net_rx', 1], net_tx: ['net_tx', 1] },
+    host: { cpu: ['host_cpu', 1], mem_mb: ['host_mem', 1 / 1024] }
+  };
+  var historyTimer = null;
+  function loadHistory() {
+    var target = node ? 'node' : 'host';
+    var wanted = range;
+    var url = 'history.php?range=' + encodeURIComponent(range) + (node ? '&node=' + encodeURIComponent(node) : '&host=1');
+    fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || wanted !== range) return;
+        var out = {};
+        data.points.forEach(function (p) {
+          Object.keys(HISTORY_KEYS[target]).forEach(function (field) {
+            var m = HISTORY_KEYS[target][field];
+            [['', field], ['_max', field + '_max']].forEach(function (v) {
+              if (!(v[1] in p)) return;
+              var key = m[0] + v[0];
+              (out[key] || (out[key] = [])).push({ t: p.t, v: p[v[1]] === null ? null : p[v[1]] * m[1] });
+            });
+          });
+        });
+        history = { from: data.from, to: data.to, step: data.step, series: out };
+        drawAll();
+      })
+      .catch(function () {});
+  }
+
+  document.querySelectorAll('[data-range-switch]').forEach(function (group) {
+    var note = group.parentNode.querySelector('[data-range-note]');
+    var select = function (button) {
+      group.querySelectorAll('[data-range]').forEach(function (b) {
+        b.classList.toggle('active', b === button);
+        b.setAttribute('aria-pressed', b === button ? 'true' : 'false');
+      });
+      range = button.getAttribute('data-range');
+      history = null;
+      clearInterval(historyTimer);
+      if (note) note.textContent = '(' + note.getAttribute(range === 'live' ? 'data-live-note' : 'data-history-note') + ')';
+      if (range !== 'live') {
+        loadHistory();
+        historyTimer = setInterval(function () { if (!document.hidden) loadHistory(); }, 60000);
+      }
+      drawAll();
+    };
+    group.querySelectorAll('[data-range]').forEach(function (b) {
+      b.addEventListener('click', function () { select(b); });
+    });
+    // a stopped machine has no live view: start with the last 24 hours
+    select(group.querySelector('[data-range="live"]') || group.querySelector('[data-range="24h"]'));
+  });
+
+  // values under the mouse pointer
+  document.querySelectorAll('canvas[data-series]').forEach(function (canvas) {
+    canvas.addEventListener('mousemove', function (e) {
+      canvas.hoverX = e.clientX - canvas.getBoundingClientRect().left;
+      draw(canvas);
+    });
+    canvas.addEventListener('mouseleave', function () {
+      delete canvas.hoverX;
+      draw(canvas);
+    });
+  });
 
   // machine table of the hypervisor page ([data-vm] rows): CPU % from two samples, memory
   var vmPrev = {};
@@ -177,11 +326,11 @@
         updateStates(data.domains);
         if (data.vms) updateVmTable(data.vms, data.domains, data.time);
         if (data.host) {
-          if (data.host.cpu !== null) push('host_cpu', data.host.cpu);
-          push('host_mem', data.host.mem_used / 1073741824);
+          if (data.host.cpu !== null) push('host_cpu', data.host.cpu, data.time);
+          push('host_mem', data.host.mem_used / 1073741824, data.time);
           document.querySelectorAll('canvas[data-series^="host_"]').forEach(function (c) {
             if (c.getAttribute('data-series') === 'host_mem') c.setAttribute('data-max', data.host.mem_total / 1073741824);
-            draw(c);
+            if (range === 'live') draw(c);
           });
         }
         if (node) {
@@ -248,7 +397,7 @@
       });
     });
     // charts read their colors from the theme
-    document.querySelectorAll('canvas[data-series]').forEach(draw);
+    drawAll();
   }
   document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -281,7 +430,5 @@
   setInterval(poll, INTERVAL);
   pollJobs();
   setInterval(pollJobs, 2000);
-  window.addEventListener('resize', function () {
-    document.querySelectorAll('canvas[data-series]').forEach(draw);
-  });
+  window.addEventListener('resize', drawAll);
 })();

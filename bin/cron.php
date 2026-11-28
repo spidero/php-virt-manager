@@ -2,7 +2,7 @@
 
 // periodic tasks, run every minute by a systemd timer (host) or a loop in
 // supervisord (Docker): action log rotation, console token cleanup, background
-// jobs and snapshot schedules.
+// jobs, snapshot schedules and the usage history of the charts.
 // Development: "php bin/cron.php --loop" repeats the run every 20 seconds.
 
 if (PHP_SAPI !== 'cli') {
@@ -24,7 +24,7 @@ if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
 i18n_set_language('en');
 
 function cron_run_once() {
-    global $action_log_max_bytes, $action_log_keep;
+    global $action_log_max_bytes, $action_log_keep, $stats_history;
     // heartbeat: the pages warn when background tasks are not being processed
     cron_heartbeat();
     $tasks = [
@@ -35,6 +35,7 @@ function cron_run_once() {
         'snapshot schedules'  => fn() => implode('; ', schedule_run_due(time())),
         'cloud image catalog' => fn() => cloud_catalog_sync_due(time()) ? cloud_catalog_sync()['message'] : '',
         'update check'        => fn() => update_check_due(time()) ? json_encode(update_check()) : '',
+        'usage history'       => fn() => $stats_history ? history_collect(time()) : '',
         // long-running jobs last, with a limit so the next minute's run is not delayed much
         'jobs'                => fn() => implode(', ', job_run_queue(JOB_HANDLERS, 50)),
     ];

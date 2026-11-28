@@ -17,6 +17,7 @@ require_once __DIR__.'/storage.php';
 require_once __DIR__.'/jobs.php';
 require_once __DIR__.'/jobhandlers.php';
 require_once __DIR__.'/stats.php';
+require_once __DIR__.'/history.php';
 require_once __DIR__.'/cloud.php';
 require_once __DIR__.'/cloudcatalog.php';
 require_once __DIR__.'/sshkeys.php';
@@ -43,6 +44,9 @@ $GLOBALS['action_log_keep']      ??= 5;
 $GLOBALS['cloud_catalog_url']    ??= CLOUD_CATALOG_DEFAULT_URL;
 $GLOBALS['cloud_catalog_auto_sync'] ??= true;
 $GLOBALS['update_check']         ??= true;
+$GLOBALS['stats_history']        ??= true;
+$GLOBALS['stats_history_minute_hours'] ??= 48;
+$GLOBALS['stats_history_days']   ??= 90;
 $GLOBALS['timezone']             ??= system_timezone();
 
 // all times in the panel, the logs and the snapshot schedules use this zone

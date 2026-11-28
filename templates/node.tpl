@@ -87,9 +87,21 @@
   </div>
 </div>
 
-{if $active}
+{if $active || $stats_history}
 <div class="card mb-3">
-  <div class="card-header">{'Live usage'|t} <small class="text-body-secondary">({'last 5 minutes, every 5 s'|t})</small></div>
+  <div class="card-header">
+{if $stats_history}
+    <div class="btn-group btn-group-sm float-end" role="group" aria-label="{'Time range'|t}" data-range-switch data-empty-text="{'No data for this period yet'|t}">
+{if $active}
+      <button type="button" class="btn btn-outline-secondary active" data-range="live">{'Live'|t}</button>
+{/if}
+{foreach ['1h' => '1 h', '6h' => '6 h', '24h' => '24 h', '7d' => '7 days', '30d' => '30 days'] as $r => $label}
+      <button type="button" class="btn btn-outline-secondary" data-range="{$r}">{$label|t}</button>
+{/foreach}
+    </div>
+{/if}
+    {'Usage'|t} <small class="text-body-secondary" data-range-note data-live-note="{'last 5 minutes, every 5 s'|t}" data-history-note="{'collected every minute'|t}">{if $active}({'last 5 minutes, every 5 s'|t}){/if}</small>
+  </div>
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-6"><canvas class="w-100" style="height: 110px" data-series="cpu" data-labels="{'CPU'|t}" data-unit="%"></canvas></div>

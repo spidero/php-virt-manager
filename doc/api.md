@@ -205,6 +205,40 @@ when the machine is restarted, so treat a negative difference as zero.
 | `disk_rd`, `disk_wr` | bytes | read/written, sum of all disks |
 | `net_rx`, `net_tx` | bytes | received/sent, sum of all interfaces |
 
+### GET /domains/{name}/history
+
+Usage history collected by `bin/cron.php` once a minute (setting
+`$stats_history`), the data behind the range switch of the charts. Query
+parameter `range`: `1h`, `6h`, `24h` (default), `7d` or `30d`. Ranges within
+`$stats_history_minute_hours` (48 h by default) return minute values
+(`step` 60), longer ones hourly averages (`step` 3600) with the hourly maxima
+in the `*_max` fields. Minutes when the machine did not run have no point.
+
+```sh
+curl -H "Authorization: Bearer $PVM_TOKEN" "$PVM_URL/domains/web-01/history?range=6h"
+```
+
+```json
+{
+  "range": "6h",
+  "step": 60,
+  "from": 1790170000,
+  "to": 1790191600,
+  "points": [
+    {"t": 1790170020, "cpu": 3.2, "mem_mb": 812, "disk_rd": 0, "disk_wr": 0.04,
+     "net_rx": 0.002, "net_tx": 0.001}
+  ]
+}
+```
+
+| Field | Unit | Meaning |
+|-------|------|---------|
+| `t` | seconds (Unix) | start of the minute (or hour) |
+| `cpu` | % | CPU use of all vCPUs together |
+| `mem_mb` | MB | memory used by the QEMU process on the host |
+| `disk_rd`, `disk_wr` | MB/s | read/written, sum of all disks |
+| `net_rx`, `net_tx` | MB/s | received/sent, sum of all interfaces |
+
 ### POST /domains/{name}/actions/{action}
 
 Power actions (`operator`). No request body.

@@ -190,6 +190,10 @@ them in bug reports.
   memory)
 - starred machines in the menu, a machine page with live charts (CPU,
   memory, disk and network throughput), disks, interfaces and screen preview
+- usage history: `bin/cron.php` records machine and host usage every minute;
+  the charts switch between live, 1 h, 6 h, 24 h, 7 and 30 days (minute
+  values kept 48 h, hourly averages and maxima 90 days, see `$stats_history*`
+  in `config-default.php`), also `GET /domains/{name}/history` in the API
 - light/dark theme (system preference or the icon in the menu), interface in
   English, German, Norwegian (bokmål), Polish, Spanish and Ukrainian
 
@@ -355,7 +359,7 @@ The nginx configuration also routes `api.php/v1/...` (PATH_INFO) and passes the
 running with the `libvirt` group (and adds `www-data` to that group, which
 polkit requires), a systemd unit for websockify and a systemd
 timer running `bin/cron.php` every minute (background jobs, snapshot schedules,
-log rotation).
+usage history, log rotation).
 
 Defaults: HTTPS on port 8443 (HTTP 8090 redirects), websockify on
 127.0.0.1:6080. Override with environment variables `APP_DIR`, `HTTPS_PORT`,

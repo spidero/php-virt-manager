@@ -48,6 +48,13 @@ $cloud_catalog_auto_sync = true;
 // administrators see it in the footer and on the dashboard
 $update_check = true;
 
+// usage history for the charts: bin/cron.php samples every running machine and
+// the host once a minute; minute values are kept for $stats_history_minute_hours,
+// hourly averages and maxima for $stats_history_days
+$stats_history = true;
+$stats_history_minute_hours = 48;
+$stats_history_days = 90;
+
 // additional fixed cloud images (key => label, qcow2 URL), added to the
 // catalog edited in the panel
 // $cloud_images = [

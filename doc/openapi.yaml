@@ -102,6 +102,31 @@ paths:
         '4XX': {$ref: '#/components/responses/Error'}
         '5XX': {$ref: '#/components/responses/Error'}
 
+  /domains/{name}/history:
+    get:
+      operationId: getDomainHistory
+      tags: [machines]
+      summary: Usage history
+      description: |
+        Minute values (step 60) for ranges within the kept minute data, hourly
+        averages and maxima (step 3600) for longer ones. Collected by bin/cron.php.
+        Required role - viewer, or the owner (user/localadmin).
+      parameters:
+        - {$ref: '#/components/parameters/name'}
+        - name: range
+          in: query
+          required: false
+          schema: {type: string, enum: ['1h', '6h', '24h', '7d', '30d'], default: '24h'}
+        - {$ref: '#/components/parameters/conn'}
+      responses:
+        '200':
+          description: History
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/History'}
+        '4XX': {$ref: '#/components/responses/Error'}
+        '5XX': {$ref: '#/components/responses/Error'}
+
   /domains/{name}/actions/{action}:
     post:
       operationId: domainAction
@@ -492,6 +517,27 @@ components:
             disk_wr: {type: integer, description: 'bytes written (all disks)'}
             net_rx: {type: integer, description: 'bytes received (all interfaces)'}
             net_tx: {type: integer, description: 'bytes sent (all interfaces)'}
+
+    History:
+      type: object
+      properties:
+        range: {type: string}
+        step: {type: integer, description: 'seconds between points: 60 or 3600'}
+        from: {type: integer, description: 'Unix time'}
+        to: {type: integer, description: 'Unix time'}
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              t: {type: integer, description: 'Unix time, start of the minute or hour'}
+              cpu: {type: [number, 'null'], description: '% of all vCPUs'}
+              mem_mb: {type: [number, 'null'], description: 'MB used by the QEMU process'}
+              disk_rd: {type: [number, 'null'], description: 'MB/s read'}
+              disk_wr: {type: [number, 'null'], description: 'MB/s written'}
+              net_rx: {type: [number, 'null'], description: 'MB/s received'}
+              net_tx: {type: [number, 'null'], description: 'MB/s sent'}
+            additionalProperties: {type: [number, 'null'], description: 'hourly data: *_max fields with the maxima'}
 
     Snapshot:
       type: object

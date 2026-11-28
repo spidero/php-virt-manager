@@ -12,6 +12,7 @@ const API_ROUTES = [
     ['GET',    '#^/v1/domains$#',                                  'api_domains',         'machine'],
     ['GET',    '#^/v1/domains/([^/]+)$#',                          'api_domain',          'machine'],
     ['GET',    '#^/v1/domains/([^/]+)/stats$#',                    'api_domain_stats',    'machine'],
+    ['GET',    '#^/v1/domains/([^/]+)/history$#',                  'api_domain_history',  'machine'],
     ['POST',   '#^/v1/domains/([^/]+)/actions/([a-z]+)$#',         'api_domain_action',   'machine'],
     ['GET',    '#^/v1/domains/([^/]+)/snapshots$#',                'api_snapshots',       'machine'],
     ['POST',   '#^/v1/domains/([^/]+)/snapshots$#',                'api_snapshot_create', 'machine'],
@@ -136,6 +137,16 @@ function api_domain_stats($con, $name) {
     api_lookup($con, $name);
     $stats = @libvirt_connect_get_all_domain_stats($con, 0, 0) ?: [];
     return ['time' => microtime(true), 'counters' => isset($stats[$name]) ? stats_counters($stats[$name]) : null];
+}
+
+// usage history for ?range= (see HISTORY_RANGES), default 24h
+function api_domain_history($con, $name) {
+    api_lookup($con, $name);
+    $range = (string)($_GET['range'] ?? '24h');
+    if (!isset(HISTORY_RANGES[$range])) {
+        throw new ApiError('unknown range, use: '.implode(', ', array_keys(HISTORY_RANGES)), 400);
+    }
+    return history_series(connection_current_key(), $name, $range, time());
 }
 
 function api_domain_action($con, $name, $action) {

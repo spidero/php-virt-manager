@@ -683,7 +683,6 @@ return [
     'in use' => 'w użyciu',
 
     // live charts
-    'Live usage' => 'Użycie na żywo',
     'last 5 minutes, every 5 s' => 'ostatnie 5 minut, co 5 s',
     'CPU' => 'CPU',
     'Memory (host RSS)' => 'Pamięć (RSS na hoście)',
@@ -781,4 +780,14 @@ return [
     'You run the newest release (%s).' => 'Masz najnowsze wydanie (%s).',
     'Your session has expired, please try again.' => 'Sesja wygasła, spróbuj ponownie.',
     'ZFS pool' => 'Pula ZFS',
+    '1 h' => '1 h',
+    '6 h' => '6 h',
+    '24 h' => '24 h',
+    '7 days' => '7 dni',
+    '30 days' => '30 dni',
+    'Live' => 'Na żywo',
+    'No data for this period yet' => 'Brak danych z tego okresu',
+    'Time range' => 'Zakres czasu',
+    'Usage' => 'Użycie',
+    'collected every minute' => 'zbierane co minutę',
 ];

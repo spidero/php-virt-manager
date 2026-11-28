@@ -136,6 +136,42 @@ const DB_MIGRATIONS = [
         'DROP TABLE users',
         'ALTER TABLE users_new RENAME TO users',
     ],
+    11 => [
+        // usage history (lib/history.php): last raw counters of each running machine,
+        // minute rates and hourly averages/maxima; domain '' is the host
+        'CREATE TABLE stats_last (
+            conn TEXT NOT NULL,
+            domain TEXT NOT NULL,
+            ts REAL NOT NULL,
+            counters TEXT NOT NULL,
+            PRIMARY KEY (conn, domain)
+        )',
+        'CREATE TABLE stats_minute (
+            conn TEXT NOT NULL,
+            domain TEXT NOT NULL,
+            ts INTEGER NOT NULL,
+            cpu REAL,
+            mem_mb REAL,
+            disk_rd REAL,
+            disk_wr REAL,
+            net_rx REAL,
+            net_tx REAL,
+            PRIMARY KEY (conn, domain, ts)
+        ) WITHOUT ROWID',
+        'CREATE INDEX stats_minute_ts ON stats_minute (ts)',
+        'CREATE TABLE stats_hour (
+            conn TEXT NOT NULL,
+            domain TEXT NOT NULL,
+            ts INTEGER NOT NULL,
+            cpu REAL, cpu_max REAL,
+            mem_mb REAL, mem_mb_max REAL,
+            disk_rd REAL, disk_rd_max REAL,
+            disk_wr REAL, disk_wr_max REAL,
+            net_rx REAL, net_rx_max REAL,
+            net_tx REAL, net_tx_max REAL,
+            PRIMARY KEY (conn, domain, ts)
+        ) WITHOUT ROWID',
+    ],
 ];
 
 function db() {
