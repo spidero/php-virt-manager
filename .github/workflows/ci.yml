@@ -94,6 +94,8 @@ jobs:
           tags: |
             type=raw,value=${{ steps.release.outputs.version }},enable=${{ steps.release.outputs.version != '' }}
             type=raw,value=latest,enable=${{ github.event_name == 'push' }}
+            # pull requests are built but never published; the tag only avoids an empty tag list
+            type=ref,event=pr
 
       - uses: docker/setup-buildx-action@v4
 
