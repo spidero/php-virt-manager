@@ -777,4 +777,12 @@ return [
     'Time range' => 'Часовий діапазон',
     'Usage' => 'Використання',
     'collected every minute' => 'збирається щохвилини',
+    'Move' => 'Перемістити',
+    'Move of %s to pool %s started in the background (job #%d).' => 'Переміщення %s до пулу %s запущено у фоні (завдання #%d).',
+    'Move to storage pool' => 'Перемістити до пулу сховища',
+    'Not enough free space in pool %s (%s needed, %s free).' => 'Недостатньо вільного місця в пулі %s (потрібно %s, вільно %s).',
+    'Select another active storage pool.' => 'Виберіть інший активний пул сховища.',
+    'The image is not downloaded.' => 'Образ не завантажено.',
+    'Volume %s is used by a background task.' => 'Том %s використовується фоновим завданням.',
+    'Volume move' => 'Переміщення тому',
 ];

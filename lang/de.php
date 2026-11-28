@@ -777,4 +777,12 @@ return [
     'Time range' => 'Zeitraum',
     'Usage' => 'Auslastung',
     'collected every minute' => 'jede Minute erfasst',
+    'Move' => 'Verschieben',
+    'Move of %s to pool %s started in the background (job #%d).' => 'Verschieben von %s in den Storage-Pool %s im Hintergrund gestartet (Aufgabe #%d).',
+    'Move to storage pool' => 'In Storage-Pool verschieben',
+    'Not enough free space in pool %s (%s needed, %s free).' => 'Nicht genug freier Speicher im Pool %s (%s benötigt, %s frei).',
+    'Select another active storage pool.' => 'Wählen Sie einen anderen aktiven Storage-Pool.',
+    'The image is not downloaded.' => 'Das Image ist nicht heruntergeladen.',
+    'Volume %s is used by a background task.' => 'Volume %s wird von einer Hintergrundaufgabe verwendet.',
+    'Volume move' => 'Volume verschieben',
 ];

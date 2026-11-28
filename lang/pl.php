@@ -790,4 +790,12 @@ return [
     'Time range' => 'Zakres czasu',
     'Usage' => 'Użycie',
     'collected every minute' => 'zbierane co minutę',
+    'Move' => 'Przenieś',
+    'Move of %s to pool %s started in the background (job #%d).' => 'Przenoszenie %s do puli %s rozpoczęte w tle (zadanie #%d).',
+    'Move to storage pool' => 'Przenieś do puli',
+    'Not enough free space in pool %s (%s needed, %s free).' => 'Za mało wolnego miejsca w puli %s (potrzeba %s, wolne %s).',
+    'Select another active storage pool.' => 'Wybierz inną aktywną pulę.',
+    'The image is not downloaded.' => 'Obraz nie jest pobrany.',
+    'Volume %s is used by a background task.' => 'Wolumen %s jest używany przez zadanie w tle.',
+    'Volume move' => 'Przeniesienie wolumenu',
 ];

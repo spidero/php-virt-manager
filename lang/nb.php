@@ -777,4 +777,12 @@ return [
     'Time range' => 'Tidsrom',
     'Usage' => 'Bruk',
     'collected every minute' => 'samlet inn hvert minutt',
+    'Move' => 'Flytt',
+    'Move of %s to pool %s started in the background (job #%d).' => 'Flytting av %s til lagringspoolen %s er startet i bakgrunnen (oppgave #%d).',
+    'Move to storage pool' => 'Flytt til lagringspool',
+    'Not enough free space in pool %s (%s needed, %s free).' => 'Ikke nok ledig plass i lagringspoolen %s (%s trengs, %s ledig).',
+    'Select another active storage pool.' => 'Velg en annen aktiv lagringspool.',
+    'The image is not downloaded.' => 'Bildet er ikke lastet ned.',
+    'Volume %s is used by a background task.' => 'Volumet %s brukes av en bakgrunnsoppgave.',
+    'Volume move' => 'Flytting av volum',
 ];

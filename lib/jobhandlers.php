@@ -9,6 +9,7 @@ const JOB_HANDLERS = [
     'volume_clone'   => 'job_volume_clone',
     'iso_download'   => 'job_iso_download',
     'migrate'        => 'job_migrate',
+    'volume_move'    => 'job_volume_move',
 ];
 
 // params: name, dest (connection key), copy_storage; a running machine moves live,
@@ -85,6 +86,51 @@ function job_volume_clone(array $params, $con, $job_id, $uri) {
         throw new RuntimeException('copy failed: '.libvirt_get_last_error());
     }
     return 'copied from '.$params['source'].' in '.$params['pool'];
+}
+
+// params: pool, volume, target (pool), path, image; copies the volume to the target
+// pool under the same name, then deletes the original
+function job_volume_move(array $params, $con, $job_id, $uri) {
+    $pool_name = (string)$params['pool'];
+    $name = (string)$params['volume'];
+    $target_name = (string)$params['target'];
+    // checked again: the pools or machines may have changed since the job was queued
+    // (this job itself is "running", so the pending-move check is skipped)
+    $pool = in_array($pool_name, libvirt_list_storagepools($con) ?: [], true) ? libvirt_storagepool_lookup_by_name($con, $pool_name) : false;
+    $source = $pool ? @libvirt_storagevolume_lookup_by_name($pool, $name) : false;
+    $target = isset(storage_active_pools($con)[$target_name]) ? libvirt_storagepool_lookup_by_name($con, $target_name) : false;
+    if (!$source || !$target || $target_name === $pool_name) {
+        throw new RuntimeException('source volume or target pool not found');
+    }
+    if (in_array($name, libvirt_storagepool_list_volumes($target) ?: [], true)) {
+        throw new RuntimeException('volume '.$name.' already exists in '.$target_name);
+    }
+    if (in_array((string)libvirt_storagevolume_get_path($source), storage_sources_in_use($con), true)) {
+        throw new RuntimeException('volume '.$name.' is used by a machine');
+    }
+    $info = libvirt_storagevolume_get_info($source);
+    $format = (string)(simplexml_load_string((string)libvirt_storagevolume_get_xml_desc($source, null))->target->format['type'] ?? 'raw');
+    job_progress($job_id, 'copying '.format_bytes($info['allocation']).' to '.$target_name);
+    $xml = '<volume><name>'.xml_escape($name).'</name>'
+        ."<capacity unit='bytes'>".(int)$info['capacity'].'</capacity>'
+        ."<target><format type='".xml_escape($format)."'/></target></volume>";
+    $copy = libvirt_storagevolume_create_xml_from($target, $xml, $source);
+    if (!$copy) {
+        $error = (string)libvirt_get_last_error();
+        // a partly written copy must not stay behind
+        if (in_array($name, libvirt_storagepool_list_volumes($target) ?: [], true)) {
+            @libvirt_storagevolume_delete(libvirt_storagevolume_lookup_by_name($target, $name), 0);
+        }
+        throw new RuntimeException('copy failed: '.$error);
+    }
+    if ((int)libvirt_storagevolume_get_info($copy)['capacity'] !== (int)$info['capacity']) {
+        libvirt_storagevolume_delete($copy, 0);
+        throw new RuntimeException('the copy has a different size, the original was kept');
+    }
+    if (!libvirt_storagevolume_delete($source, 0)) {
+        throw new RuntimeException('copied to '.$target_name.', but the original could not be deleted: '.libvirt_get_last_error());
+    }
+    return 'moved from '.$pool_name.' to '.$target_name.' ('.format_bytes($info['allocation']).')';
 }
 
 // returns a callback updating the job message at most every 2 seconds

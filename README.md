@@ -120,7 +120,7 @@ Choose ports that are free on the host (`ss -tlnp`).
 | Volume                    | Contents                                               |
 |---------------------------|--------------------------------------------------------|
 | `/var/run/libvirt` (bind) | host libvirt socket; the container joins its group automatically |
-| `/app/data`               | user database, action log, login lock data, console tokens |
+| `/app/data`               | user database (with the usage history of the charts), action log, login lock data, console tokens, temporary downloads |
 | `/etc/nginx/ssl`          | `cert.pem`, `key.pem` - a self-signed pair is generated if missing |
 
 Your own certificate: put `cert.pem` (full chain) and `key.pem` into a host
@@ -259,7 +259,9 @@ them in bug reports.
 - storage pools: create (directory, NFS share, existing LVM volume group,
   iSCSI target, whole disk, ZFS pool, Ceph RBD - only the types the
   hypervisor supports are offered), remove (files are kept), start/stop, autostart, refresh; volumes: create,
-  grow, copy (in the background), delete - volumes in use are protected
+  grow, copy or move to another pool (in the background), delete - volumes in
+  use are protected; downloaded cloud images can be moved to another pool from
+  the catalog page
 - networks: create (NAT, routed, isolated) and delete, start/stop, autostart,
   DHCP range and static IP addresses per MAC (changed live), DHCP leases
 

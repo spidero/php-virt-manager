@@ -41,6 +41,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('cloud.php');
     }
 
+    if ($action === 'move') {
+        readonly_guard('cloud.php', 'admin');
+        $key = (string)($_POST['image'] ?? '');
+        $target_pool = (string)($_POST['pool'] ?? '');
+        $image = cloud_downloaded($con)[$key] ?? null;
+        $problem = $image ? storage_move_problem($con, $image['pool'], cloud_volume_name($key), $target_pool) : t('The image is not downloaded.');
+        if ($problem !== null) {
+            action_log('volume_move', $key, false, $problem);
+            flash_set('danger', $problem);
+            redirect('cloud.php');
+        }
+        $id = storage_move_queue($con, $image['pool'], cloud_volume_name($key), $target_pool, $key);
+        flash_set('success', t('Move of %s to pool %s started in the background (job #%d).', $catalog[$key]['label'] ?? $key, $target_pool, $id));
+        redirect('jobs.php');
+    }
+
     readonly_guard('cloud.php', 'create');
     ['errors' => $errors, 'form' => $form, 'params' => $params] = cloud_create_request($con, $_POST);
 
@@ -59,7 +75,8 @@ $smarty->assign('downloaded', cloud_downloaded($con));
 // downloads in progress: image key => job
 $downloading = [];
 foreach (array_keys($catalog) as $key) {
-    if ($job = job_find_pending('image_download', 'image', $key)) {
+    // downloads and moves to another pool in progress
+    if ($job = job_find_pending('image_download', 'image', $key) ?? job_find_pending('volume_move', 'image', $key)) {
         $downloading[$key] = $job;
     }
 }

@@ -15,6 +15,47 @@ function storage_active_pools($con) {
     return $pools;
 }
 
+// whether a volume can be moved to another pool: null when it can, otherwise the
+// reason; used by the storage and cloud pages and checked again by the job
+function storage_move_problem($con, $pool_name, $vol_name, $target_name) {
+    $pool = in_array($pool_name, libvirt_list_storagepools($con) ?: [], true) ? libvirt_storagepool_lookup_by_name($con, $pool_name) : false;
+    if (!$pool || !in_array($vol_name, libvirt_storagepool_list_volumes($pool) ?: [], true)) {
+        return t('Unknown volume: %s', $vol_name);
+    }
+    $active = storage_active_pools($con);
+    if ($target_name === $pool_name || !isset($active[$target_name])) {
+        return t('Select another active storage pool.');
+    }
+    $target = libvirt_storagepool_lookup_by_name($con, $target_name);
+    if (in_array($vol_name, libvirt_storagepool_list_volumes($target) ?: [], true)) {
+        return t('Volume %s already exists in pool %s.', $vol_name, $target_name);
+    }
+    $vol = libvirt_storagevolume_lookup_by_name($pool, $vol_name);
+    $path = (string)libvirt_storagevolume_get_path($vol);
+    if (in_array($path, storage_sources_in_use($con), true)) {
+        return t('Volume %s is used by a machine.', $vol_name);
+    }
+    // a queued machine from this cloud image, or the same move twice
+    if (job_pending('cloud_create', 'image', $path) || job_pending('volume_move', 'path', $path)) {
+        return t('Volume %s is used by a background task.', $vol_name);
+    }
+    $needed = (int)libvirt_storagevolume_get_info($vol)['allocation'];
+    $free = (int)libvirt_storagepool_get_info($target)['available'];
+    if ($needed > $free) {
+        return t('Not enough free space in pool %s (%s needed, %s free).', $target_name, format_bytes($needed), format_bytes($free));
+    }
+    return null;
+}
+
+// queues the move of a volume; $image: cloud catalog key when it is a cloud image
+function storage_move_queue($con, $pool_name, $vol_name, $target_name, $image = '') {
+    $vol = libvirt_storagevolume_lookup_by_name(libvirt_storagepool_lookup_by_name($con, $pool_name), $vol_name);
+    $id = job_create('volume_move', ['pool' => $pool_name, 'volume' => $vol_name, 'target' => $target_name,
+        'path' => (string)libvirt_storagevolume_get_path($vol), 'image' => $image, 'name' => $vol_name]);
+    action_log('volume_move_queued', $pool_name.'/'.$vol_name, true, $target_name.' (job #'.$id.')');
+    return $id;
+}
+
 // ISO images in active pools: path => "pool / file"
 function storage_iso_list($con) {
     $isos = [];

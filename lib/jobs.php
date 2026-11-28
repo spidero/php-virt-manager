@@ -13,6 +13,7 @@ const JOB_LABELS = [
     'volume_clone'   => 'Volume copy',
     'iso_download'   => 'ISO download',
     'migrate'        => 'Migration',
+    'volume_move'    => 'Volume move',
 ];
 
 // bin/cron.php is considered stopped when it has not run for this long

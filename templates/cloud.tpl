@@ -14,7 +14,7 @@
       <tr>
         <td>{$img.label}</td>
         <td>
-{if isset($downloaded[$key])}
+{if isset($downloaded[$key]) && !isset($downloading[$key])}
           <span class="badge text-bg-success">{'downloaded'|t}</span> <small class="text-body-secondary">{$downloaded[$key].pool}, {$downloaded[$key].size}</small>
 {elseif isset($downloading[$key])}
           {include file="job_progress.tpl" job=$downloading[$key]}
@@ -23,6 +23,19 @@
 {/if}
         </td>
         <td class="text-end">
+{if isset($downloaded[$key]) && !isset($downloading[$key]) && $allow.admin && count($pools) > 1}
+          <form method="post" action="cloud.php" class="d-inline-flex gap-1">
+            <input type="hidden" name="csrf" value="{$csrf_token}">
+            <input type="hidden" name="action" value="move">
+            <input type="hidden" name="image" value="{$key}">
+            <select name="pool" class="form-select form-select-sm w-auto" aria-label="{'Move to storage pool'|t}">
+{foreach $pools as $name => $free}{if $name != $downloaded[$key].pool}
+              <option value="{$name}">{$name} ({$free})</option>
+{/if}{/foreach}
+            </select>
+            <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">{'Move'|t}</button>
+          </form>
+{/if}
 {if !isset($downloaded[$key]) && !isset($downloading[$key]) && $allow.admin && $pools}
           <form method="post" action="cloud.php" class="d-inline-flex gap-1">
             <input type="hidden" name="csrf" value="{$csrf_token}">

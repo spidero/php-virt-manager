@@ -777,4 +777,12 @@ return [
     'Time range' => 'Intervalo de tiempo',
     'Usage' => 'Uso',
     'collected every minute' => 'recopilado cada minuto',
+    'Move' => 'Mover',
+    'Move of %s to pool %s started in the background (job #%d).' => 'Movimiento de %s al pool %s iniciado en segundo plano (tarea #%d).',
+    'Move to storage pool' => 'Mover al pool de almacenamiento',
+    'Not enough free space in pool %s (%s needed, %s free).' => 'No hay suficiente espacio libre en el pool %s (se necesitan %s, libres %s).',
+    'Select another active storage pool.' => 'Seleccione otro pool de almacenamiento activo.',
+    'The image is not downloaded.' => 'La imagen no está descargada.',
+    'Volume %s is used by a background task.' => 'El volumen %s está en uso por una tarea en segundo plano.',
+    'Volume move' => 'Mover volumen',
 ];

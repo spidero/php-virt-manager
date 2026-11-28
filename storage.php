@@ -136,6 +136,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('success', t('Copy of %s to %s started in the background (job #%d).', $name, $new_name, $id));
             redirect('jobs.php');
         }
+        elseif ($action === 'volume_move') {
+            $name = (string)($_POST['volume'] ?? '');
+            $target_pool = (string)($_POST['target'] ?? '');
+            $problem = storage_move_problem($con, $storage, $name, $target_pool);
+            if ($problem !== null) {
+                throw new RuntimeException($problem);
+            }
+            $id = storage_move_queue($con, $storage, $name, $target_pool);
+            flash_set('success', t('Move of %s to pool %s started in the background (job #%d).', $name, $target_pool, $id));
+            redirect('jobs.php');
+        }
         elseif ($action === 'pool_start') {
             $ok = libvirt_storagepool_create($pool);
             $message = t('Storage pool %s started.', $storage);
@@ -249,6 +260,8 @@ else {
     $smarty->assign('pool_active', $active);
     $smarty->assign('pool_autostart', (bool)libvirt_storagepool_get_autostart($pool));
     $smarty->assign('volumes', $volumes);
+    // other active pools a volume can be moved to
+    $smarty->assign('move_targets', array_diff_key(storage_active_pools($con), [$storage => true]));
     $smarty->assign('xml', libvirt_storagepool_get_xml_desc($pool, null));
 }
 

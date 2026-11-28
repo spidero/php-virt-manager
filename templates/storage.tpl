@@ -138,6 +138,20 @@
           <button type="submit" class="btn btn-outline-secondary btn-sm">{'Copy'|t}</button>
         </form>
 {/if}
+{if $allow.admin && !$v.in_use && $move_targets}
+        <form method="post" action="storage.php" class="d-inline-flex gap-1 me-1 mb-1">
+          <input type="hidden" name="csrf" value="{$csrf_token}">
+          <input type="hidden" name="action" value="volume_move">
+          <input type="hidden" name="storage" value="{$storage}">
+          <input type="hidden" name="volume" value="{$v.name}">
+          <select name="target" class="form-select form-select-sm w-auto" aria-label="{'Move to storage pool'|t}">
+{foreach $move_targets as $name => $free}
+            <option value="{$name}">{$name} ({$free})</option>
+{/foreach}
+          </select>
+          <button type="submit" class="btn btn-outline-secondary btn-sm">{'Move'|t}</button>
+        </form>
+{/if}
 {if $v.in_use}
         <span class="badge text-bg-info">{'in use'|t}</span>
 {elseif $allow.admin}
