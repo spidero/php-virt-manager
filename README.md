@@ -322,24 +322,29 @@ them in bug reports.
 
 ## Screenshots
 
+Each screenshot shows another of the five looks (chosen per user in the
+profile, all with a light and a dark mode).
+
 | | |
 |---|---|
 | ![Dashboard](.github/screenshots/hypervisor.png) | ![Machine details](.github/screenshots/vm-details-dark.png) |
-| **Dashboard** - machine table with live CPU, memory and disk use, host charts, starred machines in the menu | **Machine page** in the dark theme - actions, live charts, disks, snapshots |
+| **Dashboard** (Classic) - machine table with live CPU, memory and disk use, tags with a filter, host charts | **Machine page** (Graphite, dark) - actions, live charts, disks, interfaces, snapshots, backups |
 | ![Browser console](.github/screenshots/console.png) | ![Text console](.github/screenshots/text-console.png) |
-| **Console** - noVNC with key combinations | **Text console** - the serial port in the browser |
+| **Console** - noVNC with key combinations and "type text" | **Text console** - the serial port in the browser |
 | ![Editing a machine](.github/screenshots/edit.png) | ![Cloud images](.github/screenshots/cloud.png) |
-| **Editing** - disks, interfaces, host devices, memory and CPU topology | **Cloud images** - a new machine with cloud-init in a minute |
-| ![Cloud image catalog](.github/screenshots/catalog.png) | ![Networks](.github/screenshots/networks.png) |
-| **Catalog** of cloud images, synchronized from GitHub | **Networks** - new networks, DHCP range, static addresses |
-| ![Background tasks](.github/screenshots/jobs.png) | ![Users and roles](.github/screenshots/users.png) |
-| **Background tasks** with progress | **Users** with roles and quotas |
-| ![Import](.github/screenshots/import.png) | ![Action log](.github/screenshots/action-log.png) |
-| **Import** - OVA, VMDK, VHDX and other disk images from VMware, VirtualBox or Hyper-V | **Action log** - who did what and when |
+| **Editing** (Amber) - title, disks, interfaces, host devices, memory and CPU topology | **Cloud images** - a new machine with cloud-init, static address and own `#cloud-config` |
+| ![Backups](.github/screenshots/backups.png) | ![Import](.github/screenshots/import.png) |
+| **Backups** (Neon, dark) - restore as a new machine, also of deleted machines | **Import** - OVA, VMDK, VHDX and other disk images from VMware, VirtualBox or Hyper-V |
+| ![Users and roles](.github/screenshots/users.png) | ![Notifications](.github/screenshots/notifications.png) |
+| **Users** (Amber, dark) - roles, LDAP accounts, quotas | **Notifications** (Graphite) - ntfy, Slack, Teams, Discord, JSON webhooks, e-mail |
+| ![Networks](.github/screenshots/networks.png) | ![Cloud image catalog](.github/screenshots/catalog.png) |
+| **Networks** (Terminal, dark) - NAT/routed/isolated networks, DHCP range, static addresses, leases | **Catalog** (Graphite) of cloud images, synchronized from GitHub |
+| ![Background tasks](.github/screenshots/jobs.png) | ![Action log](.github/screenshots/action-log.png) |
+| **Background tasks** (Classic, dark) with progress | **Action log** - who did what and when |
 
 ![Looks](.github/screenshots/looks.png)
 
-**Looks** - Graphite, Amber (dark), Terminal (dark) and Neon; each look has a light and a dark mode, every user picks one in the profile.
+**Looks** - Graphite, Amber (dark), Terminal (dark) and Neon on the dashboard.
 
 ## Requirements (without Docker)
 
