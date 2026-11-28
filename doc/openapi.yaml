@@ -659,6 +659,14 @@ components:
           description: 'ids of saved keys of the token owner, from /ssh-keys'
         password: {type: string, minLength: 8}
         start: {type: boolean, default: false}
+        sudo: {type: string, enum: [nopasswd, password, none], default: nopasswd, description: 'password needs a password'}
+        ip: {type: string, example: 192.168.122.50/24, description: 'static address with prefix length; default DHCP'}
+        gateway: {type: string, example: 192.168.122.1}
+        dns:
+          oneOf:
+            - {type: array, items: {type: string}}
+            - {type: string, description: separated by commas}
+        user_data: {type: string, maxLength: 65536, description: 'additional #cloud-config document or #! script, merged into the configuration of the panel (lists appended)'}
 
     SshKey:
       type: object
@@ -673,7 +681,7 @@ components:
       type: object
       properties:
         id: {type: integer}
-        type: {type: string, enum: [clone, cloud_create, image_download, volume_clone, iso_download, migrate]}
+        type: {type: string, enum: [clone, cloud_create, image_download, volume_clone, iso_download, migrate, volume_move, backup, backup_restore]}
         target: {type: [string, 'null']}
         status: {type: string, enum: [queued, running, done, failed]}
         progress: {type: [integer, 'null'], minimum: 0, maximum: 100, description: 'percent of the current phase'}

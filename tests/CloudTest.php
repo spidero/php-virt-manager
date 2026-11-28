@@ -81,4 +81,55 @@ final class CloudTest extends TestCase
         </devices></domain>";
         $this->assertSame(['sda' => '/p/vm-seed.iso'], vm_seed_paths($xml));
     }
+
+    public function testSudoModes(): void
+    {
+        $this->assertStringContainsString('"sudo":"ALL=(ALL) NOPASSWD:ALL"', cloud_user_data('vm', 'admin', [self::KEY], ''));
+        $this->assertStringContainsString('"sudo":"ALL=(ALL) ALL"', cloud_user_data('vm', 'admin', [], '$6$x$y', 'password'));
+        $this->assertStringNotContainsString('sudo', cloud_user_data('vm', 'admin', [self::KEY], '', 'none'));
+    }
+
+    public function testNetworkConfig(): void
+    {
+        $this->assertSame('', cloud_network_config('', '', ''));
+        $yaml = cloud_network_config('192.168.122.50/24', '192.168.122.1', '192.168.122.1, 1.1.1.1');
+        $this->assertStringStartsWith("version: 2\nethernets:\n  primary: ", $yaml);
+        $iface = json_decode(substr(trim($yaml), strlen("version: 2\nethernets:\n  primary: ")), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(['192.168.122.50/24'], $iface['addresses']);
+        $this->assertSame([['to' => 'default', 'via' => '192.168.122.1']], $iface['routes']);
+        $this->assertSame(['192.168.122.1', '1.1.1.1'], $iface['nameservers']['addresses']);
+        $this->assertSame('e*', $iface['match']['name']);
+        $this->assertStringContainsString('2001:db8::10/64', cloud_network_config('2001:db8::10/64', '2001:db8::1', ''));
+        foreach ([['192.168.1.5', '', ''], ['192.168.1.5/33', '', ''], ['192.168.1.5/24', '2001:db8::1', ''],
+                  ['192.168.1.5/24', '', 'dns.example'], ['', '192.168.1.1', ''], ["1.2.3.4/24\nx: y", '', '']] as [$ip, $gw, $dns]) {
+            try {
+                cloud_network_config($ip, $gw, $dns);
+                $this->fail('accepted '.json_encode([$ip, $gw, $dns]));
+            }
+            catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testExtraUserData(): void
+    {
+        $this->assertNull(cloud_user_data_extra_error(''));
+        $this->assertNull(cloud_user_data_extra_error("#cloud-config\npackages: [nginx]"));
+        $this->assertNull(cloud_user_data_extra_error("#!/bin/sh\necho hi"));
+        $this->assertNotNull(cloud_user_data_extra_error("packages: [nginx]"));
+        $this->assertNotNull(cloud_user_data_extra_error("#cloud-config\nruncmd:\n\t- ls"));
+        $this->assertNotNull(cloud_user_data_extra_error('#!/bin/sh'.str_repeat('x', CLOUD_USER_DATA_MAX)));
+
+        $base = cloud_user_data('vm', 'admin', [self::KEY], '');
+        $this->assertSame($base, cloud_user_data_combined($base, "  \n"));
+        $mime = cloud_user_data_combined($base, "#cloud-config\npackages: [nginx]");
+        $this->assertMatchesRegularExpression('/^Content-Type: multipart\/mixed; boundary="(==pvm-[0-9a-f]{16}==)"/', $mime);
+        preg_match('/boundary="([^"]+)"/', $mime, $m);
+        $this->assertSame(3, substr_count($mime, '--'.$m[1]), 'two parts and the closing boundary');
+        $this->assertStringContainsString("Merge-Type: list(append)+dict(no_replace,recurse_list)+str()", $mime);
+        $this->assertStringContainsString('#cloud-config'."\n".'hostname: "vm"', $mime);
+        $this->assertStringEndsWith('--'.$m[1]."--\n", $mime);
+        $this->assertStringContainsString('Content-Type: text/x-shellscript', cloud_user_data_combined($base, "#!/bin/sh\necho hi"));
+    }
 }

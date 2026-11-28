@@ -15,6 +15,7 @@ $form = [
     'image' => '', 'name' => '', 'memory' => 2048, 'vcpus' => min(2, $max_vcpus), 'disk' => 20,
     'pool' => array_key_first($pools) ?? '', 'network' => nic_target_default($networks),
     'user' => 'admin', 'ssh_keys' => '', 'ssh_key_ids' => array_column($saved_keys, 'id'), 'start' => 1,
+    'sudo' => 'nopasswd', 'ip' => '', 'gateway' => '', 'dns' => '', 'user_data' => '',
 ];
 $errors = [];
 

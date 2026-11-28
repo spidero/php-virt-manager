@@ -210,8 +210,10 @@ function job_cloud_create(array $params, $con, $job_id, $uri) {
         }
 
         job_progress($job_id, 'building the cloud-init ISO');
-        $user_data = cloud_user_data($name, (string)$params['user'], (array)$params['ssh_keys'], (string)$params['password_hash']);
-        $iso = cloud_build_seed_iso($seed_dir, $user_data, cloud_meta_data($name));
+        $user_data = cloud_user_data_combined(
+            cloud_user_data($name, (string)$params['user'], (array)$params['ssh_keys'], (string)$params['password_hash'], (string)($params['sudo'] ?? 'nopasswd')),
+            (string)($params['user_data_extra'] ?? ''));
+        $iso = cloud_build_seed_iso($seed_dir, $user_data, cloud_meta_data($name), (string)($params['network_config'] ?? ''));
         $seed = cloud_upload_file($con, $uri, $pool, $name.'-seed.iso', $iso);
         $created[] = $seed;
 

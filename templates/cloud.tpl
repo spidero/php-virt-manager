@@ -116,7 +116,11 @@
         <div class="col-md-6 mb-3">
           <label class="form-label" for="user">{'User in the machine'|t}</label>
           <input type="text" class="form-control" id="user" name="user" value="{$form.user}" required pattern="[a-z_][a-z0-9_\-]{ldelim}0,31{rdelim}">
-          <div class="form-text">{'Gets sudo without a password.'|t}</div>
+          <select class="form-select form-select-sm mt-1" id="sudo" name="sudo" aria-label="sudo">
+            <option value="nopasswd"{if $form.sudo=='nopasswd'} selected{/if}>{'sudo without a password'|t}</option>
+            <option value="password"{if $form.sudo=='password'} selected{/if}>{'sudo with the password'|t}</option>
+            <option value="none"{if $form.sudo=='none'} selected{/if}>{'no sudo'|t}</option>
+          </select>
         </div>
         <div class="col-md-6 mb-3">
           <label class="form-label" for="password">{'Password'|t} ({'optional'|t})</label>
@@ -140,6 +144,29 @@
           <textarea class="form-control font-monospace small" id="ssh_keys" name="ssh_keys" rows="3" placeholder="ssh-ed25519 AAAA... user@host">{$form.ssh_keys}</textarea>
         </div>
       </div>
+      <details class="mb-3"{if $form.ip || $form.dns || $form.user_data} open{/if}>
+        <summary class="mb-2">{'Network address and additional cloud-init configuration'|t}</summary>
+        <div class="row">
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="ip">{'Static address'|t}</label>
+            <input type="text" class="form-control" id="ip" name="ip" value="{$form.ip}" placeholder="192.168.122.50/24">
+            <div class="form-text">{'Empty: DHCP.'|t}</div>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="gateway">{'Gateway'|t}</label>
+            <input type="text" class="form-control" id="gateway" name="gateway" value="{$form.gateway}" placeholder="192.168.122.1">
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="dns">{'DNS servers'|t}</label>
+            <input type="text" class="form-control" id="dns" name="dns" value="{$form.dns}" placeholder="192.168.122.1, 1.1.1.1">
+          </div>
+          <div class="col-12 mb-3">
+            <label class="form-label" for="user_data">{'Additional cloud-init configuration'|t} ({'optional'|t})</label>
+            <textarea class="form-control font-monospace small" id="user_data" name="user_data" rows="6" placeholder="#cloud-config&#10;packages: [nginx]&#10;runcmd:&#10;  - systemctl enable --now nginx">{$form.user_data}</textarea>
+            <div class="form-text">{'A #cloud-config document or a script starting with #!. It is added to the configuration of the panel: lists (packages, runcmd, write_files) are appended, settings made by the panel (user, hostname) are kept.'|t}</div>
+          </div>
+        </div>
+      </details>
       <div class="form-check mb-3">
         <input type="checkbox" class="form-check-input" id="start" name="start" value="1"{if $form.start} checked{/if}>
         <label class="form-check-label" for="start">{'Start after creation'|t}</label>

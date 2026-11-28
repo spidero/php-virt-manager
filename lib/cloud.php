@@ -53,6 +53,14 @@ function cloud_create_request($con, array $input) {
         // saved keys of the current user (profile), selected by id
         'ssh_key_ids' => array_values(array_unique(array_map('intval', (array)($input['ssh_key_ids'] ?? [])))),
         'start'    => empty($input['start']) ? 0 : 1,
+        // sudo of the user: nopasswd (default), password or none
+        'sudo'     => (string)($input['sudo'] ?? 'nopasswd'),
+        // static address instead of DHCP: address with prefix, gateway, DNS servers
+        'ip'       => trim((string)($input['ip'] ?? '')),
+        'gateway'  => trim((string)($input['gateway'] ?? '')),
+        'dns'      => is_array($input['dns'] ?? null) ? implode(', ', $input['dns']) : trim((string)($input['dns'] ?? '')),
+        // extra #cloud-config or #! script, added to the panel's configuration
+        'user_data'=> str_replace("\r\n", "\n", (string)($input['user_data'] ?? '')),
     ];
     $password = (string)($input['password'] ?? '');
     $typed_keys = cloud_ssh_keys($form['ssh_keys']);
@@ -100,6 +108,22 @@ function cloud_create_request($con, array $input) {
     if ($password !== '' && ($error = user_validate_password($password))) {
         $errors[] = $error;
     }
+    if (!in_array($form['sudo'], CLOUD_SUDO_MODES, true)) {
+        $errors[] = t('Unknown sudo setting.');
+    }
+    elseif ($form['sudo'] === 'password' && $password === '') {
+        $errors[] = t('sudo with a password needs a password for the user.');
+    }
+    $network_config = '';
+    try {
+        $network_config = cloud_network_config($form['ip'], $form['gateway'], $form['dns']);
+    }
+    catch (InvalidArgumentException $e) {
+        $errors[] = $e->getMessage();
+    }
+    if (($error = cloud_user_data_extra_error($form['user_data'])) !== null) {
+        $errors[] = $error;
+    }
     // quota of own-machine roles (user, localadmin)
     if (!$errors && ($quota = quota_check($con, ['machines' => 1, 'vcpus' => $form['vcpus'], 'memory_mb' => $form['memory'], 'disk_gb' => $form['disk']])) !== '') {
         $errors[] = $quota;
@@ -110,6 +134,7 @@ function cloud_create_request($con, array $input) {
         'memory' => $form['memory'], 'vcpus' => $form['vcpus'], 'disk' => $form['disk'], 'network' => $form['network'],
         'user' => $form['user'], 'ssh_keys' => $keys,
         'password_hash' => $password !== '' ? cloud_password_hash($password) : '', 'start' => $form['start'],
+        'sudo' => $form['sudo'], 'network_config' => $network_config, 'user_data_extra' => $form['user_data'],
     ];
     return ['errors' => $errors, 'form' => $form, 'params' => $params];
 }
@@ -136,14 +161,19 @@ function cloud_password_hash($password) {
     return crypt($password, '$6$'.$salt.'$');
 }
 
+const CLOUD_SUDO_MODES = ['nopasswd', 'password', 'none'];
+const CLOUD_USER_DATA_MAX = 65536;
+
 // #cloud-config user-data; values are JSON-encoded, which is valid YAML
-function cloud_user_data($hostname, $user, array $ssh_keys, $password_hash) {
+function cloud_user_data($hostname, $user, array $ssh_keys, $password_hash, $sudo = 'nopasswd') {
     $account = [
         'name'   => $user,
         // no 'groups': a group missing in the distribution (wheel on Debian) makes useradd fail
-        'sudo'   => 'ALL=(ALL) NOPASSWD:ALL',
         'shell'  => '/bin/bash',
     ];
+    if ($sudo !== 'none') {
+        $account['sudo'] = $sudo === 'password' ? 'ALL=(ALL) ALL' : 'ALL=(ALL) NOPASSWD:ALL';
+    }
     if ($ssh_keys) {
         $account['ssh_authorized_keys'] = array_values($ssh_keys);
     }
@@ -166,24 +196,99 @@ function cloud_user_data($hostname, $user, array $ssh_keys, $password_hash) {
     return $yaml;
 }
 
+// problem with the extra user-data (message) or null; it must be a #cloud-config
+// document or a #! script, YAML forbids tabs in indentation
+function cloud_user_data_extra_error($text) {
+    $text = trim((string)$text);
+    if ($text === '') {
+        return null;
+    }
+    if (strlen($text) > CLOUD_USER_DATA_MAX) {
+        return t('Additional cloud-init configuration is too long (at most %d KB).', CLOUD_USER_DATA_MAX / 1024);
+    }
+    if (!str_starts_with($text, '#cloud-config') && !str_starts_with($text, '#!')) {
+        return t('Additional cloud-init configuration must start with #cloud-config or #! (a script).');
+    }
+    if (str_starts_with($text, '#cloud-config') && preg_match('/^ *\t/m', $text)) {
+        return t('Additional cloud-init configuration: YAML does not allow tabs for indentation.');
+    }
+    return null;
+}
+
+// user-data with the extra part: a MIME multipart message, the extra cloud-config
+// is merged into the panel's (lists appended, keys set by the panel kept)
+function cloud_user_data_combined($base, $extra) {
+    $extra = trim((string)$extra);
+    if ($extra === '') {
+        return $base;
+    }
+    $boundary = '==pvm-'.bin2hex(random_bytes(8)).'==';
+    $extra_type = str_starts_with($extra, '#!') ? 'text/x-shellscript' : 'text/cloud-config';
+    $part = fn($type, $body, $headers = '') => '--'.$boundary."\n"
+        .'Content-Type: '.$type.'; charset="utf-8"'."\n".'MIME-Version: 1.0'."\n".$headers
+        .'Content-Transfer-Encoding: 7bit'."\n\n".rtrim($body)."\n";
+    return 'Content-Type: multipart/mixed; boundary="'.$boundary.'"'."\n".'MIME-Version: 1.0'."\n\n"
+        .$part('text/cloud-config', $base)
+        .$part($extra_type, $extra, $extra_type === 'text/cloud-config' ? 'Merge-Type: list(append)+dict(no_replace,recurse_list)+str()'."\n" : '')
+        .'--'.$boundary."--\n";
+}
+
+// network-config (version 2) with a static address for the first Ethernet
+// interface; '' (DHCP) without an address. Throws InvalidArgumentException.
+function cloud_network_config($ip, $gateway, $dns) {
+    if ($ip === '' && $gateway === '' && trim((string)$dns) === '') {
+        return '';
+    }
+    if (!preg_match('#^([0-9a-fA-F:.]+)/(\d{1,3})$#', $ip, $m) || !filter_var($m[1], FILTER_VALIDATE_IP)) {
+        throw new InvalidArgumentException(t('Static address: enter it with the prefix length, e.g. 192.168.122.50/24.'));
+    }
+    $v6 = (bool)filter_var($m[1], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6);
+    if ((int)$m[2] < 1 || (int)$m[2] > ($v6 ? 128 : 32)) {
+        throw new InvalidArgumentException(t('Static address: invalid prefix length.'));
+    }
+    if ($gateway !== '' && (!filter_var($gateway, FILTER_VALIDATE_IP) || (bool)filter_var($gateway, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== $v6)) {
+        throw new InvalidArgumentException(t('Gateway: enter an address of the same IP version.'));
+    }
+    $servers = array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', (string)$dns))));
+    foreach ($servers as $server) {
+        if (!filter_var($server, FILTER_VALIDATE_IP)) {
+            throw new InvalidArgumentException(t('DNS: %s is not an IP address.', $server));
+        }
+    }
+    $iface = ['match' => ['name' => 'e*'], 'addresses' => [$ip], 'dhcp4' => false, 'dhcp6' => false];
+    if ($gateway !== '') {
+        $iface['routes'] = [['to' => 'default', 'via' => $gateway]];
+    }
+    if ($servers) {
+        $iface['nameservers'] = ['addresses' => $servers];
+    }
+    // JSON is valid YAML
+    return "version: 2\nethernets:\n  primary: ".json_encode($iface, JSON_UNESCAPED_SLASHES)."\n";
+}
+
 function cloud_meta_data($hostname) {
     return 'instance-id: '.$hostname.'-'.bin2hex(random_bytes(4))."\n"
         .'local-hostname: '.$hostname."\n";
 }
 
 // builds the NoCloud seed ISO (volume label "cidata") and returns its path
-function cloud_build_seed_iso($dir, $user_data, $meta_data) {
+function cloud_build_seed_iso($dir, $user_data, $meta_data, $network_config = '') {
     if (!is_dir($dir) && !mkdir($dir, 0770, true)) {
         throw new RuntimeException('cannot create '.$dir);
     }
     file_put_contents($dir.'/user-data', $user_data);
     file_put_contents($dir.'/meta-data', $meta_data);
+    $files = [$dir.'/user-data', $dir.'/meta-data'];
+    if ($network_config !== '') {
+        file_put_contents($dir.'/network-config', $network_config);
+        $files[] = $dir.'/network-config';
+    }
     $iso = $dir.'/seed.iso';
     if (is_executable('/usr/bin/xorriso')) {
-        $cmd = ['/usr/bin/xorriso', '-as', 'mkisofs', '-quiet', '-output', $iso, '-volid', 'cidata', '-joliet', '-rock', $dir.'/user-data', $dir.'/meta-data'];
+        $cmd = array_merge(['/usr/bin/xorriso', '-as', 'mkisofs', '-quiet', '-output', $iso, '-volid', 'cidata', '-joliet', '-rock'], $files);
     }
     elseif (is_executable('/usr/bin/genisoimage')) {
-        $cmd = ['/usr/bin/genisoimage', '-quiet', '-output', $iso, '-volid', 'cidata', '-joliet', '-rock', $dir.'/user-data', $dir.'/meta-data'];
+        $cmd = array_merge(['/usr/bin/genisoimage', '-quiet', '-output', $iso, '-volid', 'cidata', '-joliet', '-rock'], $files);
     }
     else {
         throw new RuntimeException('xorriso or genisoimage is required to build the cloud-init ISO');

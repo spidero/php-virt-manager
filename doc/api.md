@@ -423,6 +423,11 @@ as a background job.
 | `ssh_key_ids` | a key or `password` | | ids of your saved keys from `GET /ssh-keys`; combined with `ssh_keys` |
 | `password` | a key or `password` | | at least 8 characters; enables password login over SSH |
 | `start` | no | false | start the machine when it is created |
+| `sudo` | no | `nopasswd` | sudo of the user: `nopasswd`, `password` (needs `password`) or `none` |
+| `ip` | no | DHCP | static address with the prefix length, e.g. `192.168.122.50/24` (IPv4 or IPv6) |
+| `gateway` | no | | default gateway, same IP version as `ip` |
+| `dns` | no | | DNS servers (list, or a string separated by commas) |
+| `user_data` | no | | additional `#cloud-config` document or a `#!` script, at most 64 KB; added to the configuration of the panel (lists such as `packages`, `runcmd` and `write_files` are appended, settings made by the panel are kept) |
 
 Response: `{"ok": true, "job": 13}`. Validation problems return `400` with
 all messages in `error`.

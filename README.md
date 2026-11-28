@@ -251,8 +251,10 @@ them in bug reports.
 
 - from cloud images with cloud-init: Ubuntu, Debian, AlmaLinux, Rocky Linux
   out of the box, an editable catalog synchronized from GitHub; user with SSH
-  keys (saved keys selectable) and/or password, hostname, disk size - ready
-  to log in within a minute
+  keys (saved keys selectable) and/or password, sudo with or without a
+  password, hostname, disk size, static IP address with gateway and DNS, and
+  your own `#cloud-config` or script added to it - ready to log in within a
+  minute
 - from ISO (any pool; ISO images can be downloaded from a URL in the
   background), by importing an existing disk, or by network boot (PXE);
   BIOS or UEFI with optional Secure Boot, emulated TPM 2.0; operating system
@@ -495,6 +497,17 @@ storage pool as `cloud-<name>.qcow2`. A new machine gets a full copy of the
 image grown to the requested size and a small `<name>-seed.iso` with the
 cloud-init configuration (NoCloud); the ISO is deleted together with the
 machine.
+
+Under *Network address and additional cloud-init configuration* in the form
+(or the API fields `ip`, `gateway`, `dns`, `user_data`):
+
+- a static address (`192.168.122.50/24`, IPv4 or IPv6) goes into a
+  `network-config` (version 2) for the first Ethernet interface, empty means
+  DHCP;
+- additional configuration is a `#cloud-config` document or a script starting
+  with `#!`. It is sent as a second part of the user-data: lists such as
+  `packages`, `runcmd` and `write_files` are appended to the panel's, settings
+  made by the panel (user, hostname, guest agent) are kept.
 
 ### Cloud image catalog
 
