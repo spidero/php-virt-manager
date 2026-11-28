@@ -10,13 +10,15 @@
 </form>
 {/function}
 <!doctype html>
-<html lang="{$lang}">
+<html lang="{$lang}" data-pvm-theme="{$ui_theme|default:'classic'}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
     <!-- Bootstrap CSS, copied from vendor/ by composer (see composer.json scripts) -->
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+    <!-- looks chosen in the profile (data-pvm-theme) -->
+    <link rel="stylesheet" href="assets/themes.css">
     <script>
       // theme chosen with the menu toggle (light/dark), otherwise the system preference;
       // set before the page renders so it does not flash

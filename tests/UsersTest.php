@@ -90,4 +90,32 @@ final class UsersTest extends TestCase
         notice_dismiss(901, 'unknown-notice');
         $this->assertFalse(notice_dismissed(901, 'unknown-notice'), 'only known notices');
     }
+
+    public function testUiTheme(): void
+    {
+        $saved = $GLOBALS['ui_theme'];
+        $GLOBALS['ui_theme'] = 'graphite';
+        $this->assertSame('graphite', ui_theme(null), 'login page: default from config.php');
+        $this->assertSame('neon', ui_theme(['theme' => 'neon']));
+        $this->assertSame('graphite', ui_theme(['theme' => 'removed-look']));
+        $GLOBALS['ui_theme'] = 'nonsense';
+        $this->assertSame('classic', ui_theme(['theme' => null]));
+        $GLOBALS['ui_theme'] = $saved;
+
+        $id = user_create('theme-user', 'x', 'viewer');
+        user_update($id, ['theme' => 'amber']);
+        $this->assertSame('amber', ui_theme(user_find($id)));
+    }
+
+    public function testEveryThemeHasStylesAndSwatch(): void
+    {
+        $css = (string)file_get_contents(dirname(__DIR__).'/assets/themes.css');
+        foreach (array_keys(UI_THEMES) as $theme) {
+            $this->assertStringContainsString('[data-swatch='.$theme.']', $css, $theme);
+            if ($theme !== 'classic') {
+                $this->assertStringContainsString('[data-pvm-theme='.$theme.'] {', $css, $theme);
+                $this->assertStringContainsString('[data-pvm-theme='.$theme.'][data-bs-theme=dark] {', $css, $theme.' dark');
+            }
+        }
+    }
 }

@@ -7,9 +7,9 @@
     <tbody>
 {foreach $users as $u}
       <tr>
-        <td class="text-nowrap">{$u.username}{if $u.id==$self_id} <small class="text-body-secondary">({'you'|t})</small>{/if}</td>
+        <td class="text-nowrap">{$u.username}{if $u.auth_source=='ldap'} <span class="badge text-bg-secondary">LDAP</span>{/if}{if $u.id==$self_id} <small class="text-body-secondary">({'you'|t})</small>{/if}</td>
         <td>
-{if $manage}
+{if $manage && ($u.auth_source!='ldap' || !$ldap_group_roles)}
           <form method="post" action="users.php" class="d-flex">
             <input type="hidden" name="csrf" value="{$csrf_token}">
             <input type="hidden" name="action" value="role">
@@ -22,12 +22,15 @@
             <button type="submit" class="btn btn-outline-secondary btn-sm">{'Save'|t}</button>
           </form>
 {else}
-          {$u.role|t}
+          {$u.role|t}{if $manage} <small class="text-body-secondary">({'from LDAP groups'|t})</small>{/if}
 {/if}
         </td>
         <td class="text-nowrap"><small>{if $u.last_login}{$u.last_login|date_format:'%Y-%m-%d %H:%M'}{else}-{/if}</small></td>
 {if $manage}
         <td>
+{if $u.auth_source=='ldap'}
+          <small class="text-body-secondary">{'managed in LDAP'|t}</small>
+{else}
           <form method="post" action="users.php" class="d-flex">
             <input type="hidden" name="csrf" value="{$csrf_token}">
             <input type="hidden" name="action" value="password">
@@ -35,6 +38,7 @@
             <input type="password" name="password" class="form-control form-control-sm me-1" minlength="{$password_min}" autocomplete="new-password" required>
             <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">{'Set'|t}</button>
           </form>
+{/if}
         </td>
         <td class="text-end">
 {if $u.id!=$self_id}
@@ -100,11 +104,20 @@
     <form method="post" action="users.php" class="row g-2 align-items-end">
       <input type="hidden" name="csrf" value="{$csrf_token}">
       <input type="hidden" name="action" value="create">
-      <div class="col-md-4">
+      <div class="col-md-{if $ldap_enabled}3{else}4{/if}">
         <label class="form-label" for="username">{'User'|t}</label>
         <input type="text" class="form-control" id="username" name="username" required pattern="[A-Za-z0-9._@\-]{ldelim}1,64{rdelim}" autocomplete="off">
       </div>
-      <div class="col-md-3">
+{if $ldap_enabled}
+      <div class="col-md-2">
+        <label class="form-label" for="auth_source">{'Sign-in'|t}</label>
+        <select class="form-select" id="auth_source" name="auth_source" data-toggle-password>
+          <option value="local">{'local password'|t}</option>
+          <option value="ldap">LDAP</option>
+        </select>
+      </div>
+{/if}
+      <div class="col-md-{if $ldap_enabled}2{else}3{/if}">
         <label class="form-label" for="password">{'Password'|t}</label>
         <input type="password" class="form-control" id="password" name="password" minlength="{$password_min}" autocomplete="new-password" required>
       </div>

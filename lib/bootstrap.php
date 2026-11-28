@@ -8,6 +8,7 @@ require_once __DIR__.'/i18n.php';
 require_once __DIR__.'/db.php';
 require_once __DIR__.'/users.php';
 require_once __DIR__.'/auth.php';
+require_once __DIR__.'/ldapauth.php';
 require_once __DIR__.'/actionlog.php';
 require_once __DIR__.'/connections.php';
 require_once __DIR__.'/domain.php';
@@ -48,6 +49,20 @@ $GLOBALS['stats_history']        ??= true;
 $GLOBALS['stats_history_minute_hours'] ??= 48;
 $GLOBALS['stats_history_days']   ??= 90;
 $GLOBALS['timezone']             ??= system_timezone();
+$GLOBALS['ui_theme']             ??= 'classic';
+$GLOBALS['ldap_enabled']         ??= false;
+$GLOBALS['ldap_uri']             ??= '';
+$GLOBALS['ldap_starttls']        ??= false;
+$GLOBALS['ldap_bind_dn']         ??= '';
+$GLOBALS['ldap_bind_password']   ??= '';
+$GLOBALS['ldap_base_dn']         ??= '';
+$GLOBALS['ldap_user_filter']     ??= '(uid={username})';
+$GLOBALS['ldap_group_attribute'] ??= 'memberOf';
+$GLOBALS['ldap_group_filter']    ??= '';
+$GLOBALS['ldap_group_base_dn']   ??= '';
+$GLOBALS['ldap_group_roles']     ??= [];
+$GLOBALS['ldap_default_role']    ??= '';
+$GLOBALS['ldap_timeout']         ??= 5;
 
 // all times in the panel, the logs and the snapshot schedules use this zone
 date_default_timezone_set(in_array($GLOBALS['timezone'], timezone_identifiers_list(), true) ? $GLOBALS['timezone'] : 'UTC');

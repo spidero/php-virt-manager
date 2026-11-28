@@ -426,6 +426,20 @@
     });
   });
 
+  // new user form: LDAP accounts have no password in the panel
+  document.querySelectorAll('[data-toggle-password]').forEach(function (select) {
+    var password = select.form && select.form.querySelector('input[name="password"]');
+    if (!password) return;
+    function update() {
+      var ldap = select.value === 'ldap';
+      password.disabled = ldap;
+      password.required = !ldap;
+      if (ldap) password.value = '';
+    }
+    select.addEventListener('change', update);
+    update();
+  });
+
   poll();
   setInterval(poll, INTERVAL);
   pollJobs();

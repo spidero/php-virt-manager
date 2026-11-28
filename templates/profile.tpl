@@ -21,6 +21,34 @@
 </div>
 
 <div class="card mb-3">
+  <div class="card-header">{'Look'|t}</div>
+  <div class="card-body">
+    <form method="post" action="profile.php">
+      <input type="hidden" name="csrf" value="{$csrf_token}">
+      <input type="hidden" name="action" value="theme">
+      <div class="d-flex flex-wrap gap-3 mb-3">
+{foreach $themes as $key => $label}
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="theme" id="theme-{$key}" value="{$key}"{if $key==$theme} checked{/if}>
+          <label class="form-check-label" for="theme-{$key}">
+            <span class="pvm-swatch me-1" data-swatch="{$key}" aria-hidden="true"><span></span><span></span><span></span></span>
+            {$label|t}
+          </label>
+        </div>
+{/foreach}
+      </div>
+      <button type="submit" class="btn btn-primary">{'Save'|t}</button>
+      <small class="text-body-secondary ms-2">{'Light or dark mode: the icon next to your name in the menu.'|t}</small>
+    </form>
+  </div>
+</div>
+
+{if $user.auth_source=='ldap'}
+<div class="card mb-3">
+  <div class="card-body text-body-secondary">{'You log in with your LDAP account, change the password in the directory.'|t}</div>
+</div>
+{else}
+<div class="card mb-3">
   <div class="card-header">{'Change password'|t}</div>
   <div class="card-body">
     <form method="post" action="profile.php" style="max-width: 360px;">
@@ -42,6 +70,7 @@
     </form>
   </div>
 </div>
+{/if}
 <div class="card mb-3">
   <div class="card-header">{'API tokens'|t}</div>
   <div class="card-body">

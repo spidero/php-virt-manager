@@ -42,14 +42,14 @@ function user_count_admins() {
     return (int)db_query("SELECT COUNT(*) FROM users WHERE role = 'admin'")->fetchColumn();
 }
 
-function user_create($username, $password_hash, $role) {
-    db_query('INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, ?, ?)',
-        [$username, $password_hash, $role, time()]);
+function user_create($username, $password_hash, $role, $auth_source = 'local') {
+    db_query('INSERT INTO users (username, password_hash, role, created_at, auth_source) VALUES (?, ?, ?, ?, ?)',
+        [$username, $password_hash, $role, time(), $auth_source]);
     return (int)db()->lastInsertId();
 }
 
 function user_update($id, array $fields) {
-    $allowed = ['password_hash', 'role', 'lang', 'last_login', 'quota_machines', 'quota_vcpus', 'quota_memory_mb', 'quota_disk_gb'];
+    $allowed = ['password_hash', 'auth_source', 'role', 'lang', 'theme', 'last_login', 'quota_machines', 'quota_vcpus', 'quota_memory_mb', 'quota_disk_gb'];
     $set = [];
     $params = [];
     foreach ($fields as $name => $value) {
@@ -69,12 +69,12 @@ function user_delete($id) {
 }
 
 // password set explicitly by the operator (Docker PVM_PASSWORD, bin/set-password.php):
-// overwrites the stored hash of an existing account (role unchanged) or creates
-// the account as admin; returns 'updated' or 'created'
+// overwrites the stored hash of an existing account (role unchanged, an LDAP
+// account becomes local) or creates the account as admin; returns 'updated' or 'created'
 function user_set_password($username, $password_hash) {
     $user = user_find_by_name($username);
     if ($user) {
-        user_update($user['id'], ['password_hash' => $password_hash]);
+        user_update($user['id'], ['password_hash' => $password_hash, 'auth_source' => 'local']);
         return 'updated';
     }
     user_create($username, $password_hash, 'admin');
@@ -165,6 +165,19 @@ function permission_flags() {
         $flags[$permission] = can($permission);
     }
     return $flags;
+}
+
+// looks of the panel (assets/themes.css), in the order shown in the profile
+const UI_THEMES = ['classic' => 'Classic', 'graphite' => 'Graphite', 'amber' => 'Amber', 'terminal' => 'Terminal', 'neon' => 'Neon'];
+
+// look for the user (null = not logged in): own choice, else the default from config.php
+function ui_theme(?array $user) {
+    foreach ([$user['theme'] ?? null, $GLOBALS['ui_theme'] ?? null] as $theme) {
+        if (is_string($theme) && isset(UI_THEMES[$theme])) {
+            return $theme;
+        }
+    }
+    return 'classic';
 }
 
 // notices a user closed (e.g. the contact box of the hypervisor page), remembered per user

@@ -23,7 +23,7 @@ PHP_VERSION=${PHP_VERSION:-$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSIO
 php -r 'exit(version_compare($argv[1], "8.2", ">=") ? 0 : 1);' "$PHP_VERSION" \
     || { echo "PHP $PHP_VERSION is too old, php-virt-manager needs PHP 8.2 or newer." >&2; exit 1; }
 # php-libvirt-php ships only the ini file, the module is in php<version>-libvirt-php
-apt-get install -y -q nginx "php$PHP_VERSION-fpm" php-xml php-mbstring php-sqlite3 php-curl \
+apt-get install -y -q nginx "php$PHP_VERSION-fpm" php-xml php-mbstring php-sqlite3 php-curl php-ldap \
     php-libvirt-php "php$PHP_VERSION-libvirt-php" libvirt-clients xorriso composer novnc websockify rsync openssl
 FPM_SOCK=/run/php/php-virt-manager.sock
 

@@ -172,6 +172,14 @@ const DB_MIGRATIONS = [
             PRIMARY KEY (conn, domain, ts)
         ) WITHOUT ROWID',
     ],
+    12 => [
+        // where the password is checked: 'local' (password_hash) or 'ldap' (lib/ldapauth.php)
+        'ALTER TABLE users ADD COLUMN auth_source TEXT NOT NULL DEFAULT \'local\' CHECK (auth_source IN (\'local\', \'ldap\'))',
+    ],
+    13 => [
+        // look of the panel chosen in the profile (UI_THEMES), NULL = $ui_theme
+        'ALTER TABLE users ADD COLUMN theme TEXT',
+    ],
 ];
 
 function db() {

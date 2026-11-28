@@ -55,6 +55,7 @@ $smarty->assign('can', permission_flags());
 $smarty->assign('allow', ['operate' => can('operate') && !$readonly, 'admin' => can('admin') && !$readonly,
     'create' => can('create') && !$readonly]);
 $smarty->assign('lang', i18n_language());
+$smarty->assign('ui_theme', ui_theme($user));
 $smarty->assign('app_version', app_version());
 $smarty->assign('stats_history', (bool)$GLOBALS['stats_history']);
 // a newer release than the running one (administrators only, from the daily check)

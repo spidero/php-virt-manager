@@ -194,6 +194,8 @@ them in bug reports.
   the charts switch between live, 1 h, 6 h, 24 h, 7 and 30 days (minute
   values kept 48 h, hourly averages and maxima 90 days, see `$stats_history*`
   in `config-default.php`), also `GET /domains/{name}/history` in the API
+- five looks chosen in the profile (Classic, Graphite, Amber, Terminal, Neon;
+  default `$ui_theme` in `config.php`), each with a light and a dark mode
 - light/dark theme (system preference or the icon in the menu), interface in
   English, German, Norwegian (bokmål), Polish, Spanish and Ukrainian
 
@@ -269,7 +271,8 @@ them in bug reports.
 
 - users with roles (admin, operator, auditor, viewer, localadmin, user),
   machine owners and quotas per hypervisor (machines, vCPUs, memory, disk),
-  personal SSH keys, login lockout, CSRF protection, read-only connections
+  personal SSH keys, LDAP / Active Directory login with roles from groups,
+  login lockout, CSRF protection, read-only connections
 - several hypervisors (local or `qemu+ssh://`) switchable in the menu; added,
   tested and removed by administrators on the *Connections* page (or fixed in
   `config.php`)
@@ -417,6 +420,45 @@ CD-ROMs). They apply to each hypervisor separately; an empty field means no
 limit. Creating, cloning, changing resources, adding or growing disks is
 refused when it would exceed a quota. Quotas apply only to the roles `user`
 and `localadmin`.
+
+### LDAP / Active Directory login
+
+Needs the PHP ldap extension (`php-ldap`, included in the Docker image and
+installed by `deploy/install.sh`). Enable it with the `$ldap_*` settings in
+`config.php`:
+
+```php
+$ldap_enabled = true;
+$ldap_uri = 'ldaps://ldap.example.com';
+$ldap_bind_dn = 'cn=pvm,ou=services,dc=example,dc=com';  // empty = anonymous search
+$ldap_bind_password = '...';
+$ldap_base_dn = 'ou=people,dc=example,dc=com';
+$ldap_user_filter = '(uid={username})';    // Active Directory: '(sAMAccountName={username})'
+$ldap_group_roles = [
+    'cn=pvm-admins,ou=groups,dc=example,dc=com' => 'admin',
+    'cn=pvm-operators,ou=groups,dc=example,dc=com' => 'operator',
+];
+$ldap_default_role = '';                   // role for users in none of the groups, '' = no access
+```
+
+- Accounts created in the panel with a local password always log in locally
+  (keep at least one local administrator). Any other username is looked up in
+  the directory with the service account, then the password is checked by a
+  bind as that user.
+- On the first successful login the panel creates the account (marked *LDAP*
+  on the *Users* page); administrators can also create LDAP accounts in
+  advance, e.g. to assign machines. The password is never stored in the panel.
+- Groups are read from `memberOf` (`$ldap_group_attribute`) and, when
+  `$ldap_group_filter` is set (e.g. `(member={dn})` or `(memberUid={username})`),
+  from a group search under `$ldap_group_base_dn`.
+- With `$ldap_group_roles` set, the role is updated on every login from the
+  first matching group, users in none of them get `$ldap_default_role`. With an
+  empty mapping new accounts get `$ldap_default_role` and administrators set
+  the role in the panel.
+- Use `ldaps://` or `$ldap_starttls = true`; on `ldap://` passwords travel in
+  clear text. A server error is written to the action log and is not counted as
+  a failed login. API tokens of an LDAP account keep working until they are
+  revoked or the account is deleted in the panel.
 
 ## Cloud images
 

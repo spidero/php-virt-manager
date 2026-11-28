@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $username = trim((string)($_POST['username'] ?? ''));
         $password = (string)($_POST['password'] ?? '');
         $role = (string)($_POST['role'] ?? '');
+        // LDAP account created in advance (e.g. to assign machines or set a role)
+        $source = $ldap_enabled && ($_POST['auth_source'] ?? '') === 'ldap' ? 'ldap' : 'local';
         if (!preg_match(USERNAME_PATTERN, $username)) {
             flash_set('danger', t('Invalid username (letters, digits, . _ @ - only).'));
         }
@@ -27,12 +29,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         elseif (!isset(ROLES[$role])) {
             flash_set('danger', t('Unknown role.'));
         }
-        elseif ($error = user_validate_password($password)) {
+        elseif ($source === 'local' && ($error = user_validate_password($password))) {
             flash_set('danger', $error);
         }
         else {
-            user_create($username, password_hash($password, PASSWORD_DEFAULT), $role);
-            action_log('user_create', $username, true, $role);
+            user_create($username, $source === 'local' ? password_hash($password, PASSWORD_DEFAULT) : '', $role, $source);
+            action_log('user_create', $username, true, $role.($source === 'ldap' ? ', LDAP' : ''));
             flash_set('success', t('User %s created.', $username));
         }
     }
@@ -43,6 +45,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $role = (string)($_POST['role'] ?? '');
         if (!isset(ROLES[$role])) {
             flash_set('danger', t('Unknown role.'));
+        }
+        elseif ($target['auth_source'] === 'ldap' && ldapauth_group_roles()) {
+            flash_set('danger', t('The role of LDAP accounts is set by their groups.'));
         }
         elseif ($target['role'] === 'admin' && $role !== 'admin' && user_count_admins() <= 1) {
             flash_set('danger', t('At least one administrator is required.'));
@@ -66,7 +71,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     elseif ($action === 'password') {
         $password = (string)($_POST['password'] ?? '');
-        if ($error = user_validate_password($password)) {
+        if ($target['auth_source'] === 'ldap') {
+            flash_set('danger', t('The password of LDAP accounts is managed in the directory.'));
+        }
+        elseif ($error = user_validate_password($password)) {
             flash_set('danger', $error);
         }
         else {
@@ -106,4 +114,6 @@ $smarty->assign('manage', can('admin'));
 $smarty->assign('roles', array_keys(ROLES));
 $smarty->assign('self_id', (int)current_user()['id']);
 $smarty->assign('password_min', PASSWORD_MIN_LENGTH);
+$smarty->assign('ldap_enabled', (bool)$ldap_enabled);
+$smarty->assign('ldap_group_roles', (bool)ldapauth_group_roles());
 $smarty->display('users.tpl');

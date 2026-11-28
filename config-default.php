@@ -20,9 +20,41 @@ $auth_password_hash = '';
 // default: the zone of the operating system
 // $timezone = 'Europe/Warsaw';
 
+// default look of the panel (also of the login page); users choose their own
+// in the profile: classic, graphite, amber, terminal, neon
+$ui_theme = 'classic';
+
 // failed logins allowed per IP before it is locked for $login_lock_seconds
 $login_max_attempts = 5;
 $login_lock_seconds = 900;
+
+// LDAP / Active Directory login (needs the PHP ldap extension, php-ldap).
+// Accounts created in the panel keep their local password; other usernames are
+// checked in the directory and get a panel account on the first login.
+// {username} in the filters is replaced (escaped), {dn} = DN of the user entry.
+$ldap_enabled = false;
+$ldap_uri = 'ldaps://ldap.example.com';     // ldap://host:389 or ldaps://host:636
+$ldap_starttls = false;                     // STARTTLS on an ldap:// connection
+// service account used to find the user entry; empty = anonymous search
+$ldap_bind_dn = '';                         // e.g. 'cn=pvm,ou=services,dc=example,dc=com'
+$ldap_bind_password = '';
+$ldap_base_dn = 'dc=example,dc=com';
+$ldap_user_filter = '(uid={username})';     // Active Directory: '(sAMAccountName={username})'
+// groups of the user: attribute of the user entry (memberOf: Active Directory,
+// OpenLDAP with the memberof overlay) and/or a search for groups listing the user,
+// e.g. '(member={dn})' or '(memberUid={username})' under $ldap_group_base_dn
+$ldap_group_attribute = 'memberOf';
+$ldap_group_filter = '';
+$ldap_group_base_dn = '';                   // empty = $ldap_base_dn
+// role by group DN, checked on every login, the first matching entry wins; users
+// in none of the groups get $ldap_default_role ('' = no access). With an empty
+// mapping new accounts get $ldap_default_role and administrators set the role.
+$ldap_group_roles = [
+    // 'cn=pvm-admins,ou=groups,dc=example,dc=com' => 'admin',
+    // 'cn=pvm-operators,ou=groups,dc=example,dc=com' => 'operator',
+];
+$ldap_default_role = '';
+$ldap_timeout = 5;
 
 // writable directory for the user database, action log, login lock data and
 // console tokens (must not be served by the web server)

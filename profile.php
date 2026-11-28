@@ -16,6 +16,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('success', t('Language changed.'));
         }
     }
+    elseif ($action === 'theme') {
+        $theme = (string)($_POST['theme'] ?? '');
+        if (isset(UI_THEMES[$theme])) {
+            user_update($user['id'], ['theme' => $theme]);
+            flash_set('success', t('Look changed.'));
+        }
+    }
     elseif ($action === 'token_create') {
         $name = trim((string)($_POST['name'] ?? ''));
         if ($name === '' || mb_strlen($name) > 64) {
@@ -33,6 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             action_log('api_token_delete', $user['username'], true);
             flash_set('success', t('Token revoked.'));
         }
+    }
+    elseif ($action === 'password' && $user['auth_source'] === 'ldap') {
+        flash_set('danger', t('The password of LDAP accounts is managed in the directory.'));
     }
     elseif ($action === 'password') {
         $current = (string)($_POST['current'] ?? '');
@@ -62,5 +72,7 @@ unset($_SESSION['new_token']);
 $smarty->assign('api_url', (!empty($_SERVER['HTTPS']) ? 'https' : 'http').'://'.($_SERVER['HTTP_HOST'] ?? 'localhost')
     .rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\').'/api.php/v1');
 $smarty->assign('languages', LANGUAGES);
+$smarty->assign('themes', UI_THEMES);
+$smarty->assign('theme', ui_theme($user));
 $smarty->assign('password_min', PASSWORD_MIN_LENGTH);
 $smarty->display('profile.tpl');

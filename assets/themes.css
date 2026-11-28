@@ -1,0 +1,264 @@
+/* php-virt-manager looks (users choose one in the profile, default $ui_theme):
+   data-pvm-theme on <html>, each look in light and dark mode (data-bs-theme).
+   A look sets the --pvm-* palette and Bootstrap variables; the shared rules at
+   the end apply the accent to components whose colors Bootstrap compiles in.
+   "classic" is plain Bootstrap and is not touched here. */
+
+/* Graphite: muted slate, flat, small radius - for the server room */
+[data-pvm-theme=graphite] {
+  --pvm-accent: #475569;
+  --pvm-accent-rgb: 71, 85, 105;
+  --pvm-accent-hover: #334155;
+  --pvm-accent-contrast: #fff;
+  --pvm-page: #eef1f5;
+  --bs-body-bg: #fff;
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-tertiary-bg: #f4f6f9;
+  --bs-tertiary-bg-rgb: 244, 246, 249;
+  --bs-border-color: #d5dbe3;
+  --bs-border-radius: .25rem;
+  --bs-border-radius-sm: .2rem;
+  --bs-border-radius-lg: .3rem;
+  --bs-link-color: #334155;
+  --bs-link-color-rgb: 51, 65, 85;
+  --bs-link-hover-color: #0f172a;
+  --bs-link-hover-color-rgb: 15, 23, 42;
+}
+[data-pvm-theme=graphite][data-bs-theme=dark] {
+  --pvm-accent: #94a3b8;
+  --pvm-accent-rgb: 148, 163, 184;
+  --pvm-accent-hover: #cbd5e1;
+  --pvm-accent-contrast: #0f172a;
+  --pvm-page: #0b1120;
+  --bs-body-bg: #151d2c;
+  --bs-body-bg-rgb: 21, 29, 44;
+  --bs-tertiary-bg: #1c2638;
+  --bs-tertiary-bg-rgb: 28, 38, 56;
+  --bs-border-color: #2b3648;
+  --bs-link-color: #cbd5e1;
+  --bs-link-color-rgb: 203, 213, 225;
+  --bs-link-hover-color: #f1f5f9;
+  --bs-link-hover-color-rgb: 241, 245, 249;
+}
+
+/* Amber: warm cream and amber, serif card titles */
+[data-pvm-theme=amber] {
+  --pvm-accent: #b45309;
+  --pvm-accent-rgb: 180, 83, 9;
+  --pvm-accent-hover: #92400e;
+  --pvm-accent-contrast: #fff;
+  --pvm-page: #f7f1e6;
+  --bs-body-bg: #fffdf8;
+  --bs-body-bg-rgb: 255, 253, 248;
+  --bs-body-color: #2b2118;
+  --bs-body-color-rgb: 43, 33, 24;
+  --bs-tertiary-bg: #f8efe0;
+  --bs-tertiary-bg-rgb: 248, 239, 224;
+  --bs-border-color: #e6d7bf;
+  --bs-border-radius: .5rem;
+  --bs-border-radius-sm: .35rem;
+  --bs-border-radius-lg: .7rem;
+  --bs-link-color: #a1460a;
+  --bs-link-color-rgb: 161, 70, 10;
+  --bs-link-hover-color: #78350f;
+  --bs-link-hover-color-rgb: 120, 53, 15;
+}
+[data-pvm-theme=amber][data-bs-theme=dark] {
+  --pvm-accent: #f59e0b;
+  --pvm-accent-rgb: 245, 158, 11;
+  --pvm-accent-hover: #fbbf24;
+  --pvm-accent-contrast: #2a1703;
+  --pvm-page: #14100a;
+  --bs-body-bg: #1e1811;
+  --bs-body-bg-rgb: 30, 24, 17;
+  --bs-body-color: #eadfcc;
+  --bs-body-color-rgb: 234, 223, 204;
+  --bs-tertiary-bg: #2a2117;
+  --bs-tertiary-bg-rgb: 42, 33, 23;
+  --bs-border-color: #3d3022;
+  --bs-link-color: #fbbf24;
+  --bs-link-color-rgb: 251, 191, 36;
+  --bs-link-hover-color: #fde68a;
+  --bs-link-hover-color-rgb: 253, 230, 138;
+}
+[data-pvm-theme=amber] .card-header { font-family: Georgia, "DejaVu Serif", "Times New Roman", serif; font-weight: 600; letter-spacing: .01em; }
+[data-pvm-theme=amber] .card { box-shadow: 0 1px 2px rgba(120, 53, 15, .06); }
+
+/* Neon: violet and pink, gradients; glowing cards in the dark */
+[data-pvm-theme=neon] {
+  --pvm-accent: #7c3aed;
+  --pvm-accent-rgb: 124, 58, 237;
+  --pvm-accent-hover: #6d28d9;
+  --pvm-accent-contrast: #fff;
+  --pvm-page: #f6f2ff;
+  --pvm-gradient: linear-gradient(90deg, #7c3aed, #db2777);
+  --bs-body-bg: #fff;
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-tertiary-bg: #faf7ff;
+  --bs-tertiary-bg-rgb: 250, 247, 255;
+  --bs-border-color: #e6dcfb;
+  --bs-border-radius: .6rem;
+  --bs-border-radius-sm: .4rem;
+  --bs-border-radius-lg: .9rem;
+  --bs-link-color: #7c3aed;
+  --bs-link-color-rgb: 124, 58, 237;
+  --bs-link-hover-color: #db2777;
+  --bs-link-hover-color-rgb: 219, 39, 119;
+}
+[data-pvm-theme=neon][data-bs-theme=dark] {
+  --pvm-accent: #c084fc;
+  --pvm-accent-rgb: 192, 132, 252;
+  --pvm-accent-hover: #e879f9;
+  --pvm-accent-contrast: #1e0b36;
+  --pvm-page: #0c0614;
+  --pvm-gradient: linear-gradient(90deg, #9333ea, #db2777);
+  --bs-body-bg: #150c22;
+  --bs-body-bg-rgb: 21, 12, 34;
+  --bs-tertiary-bg: #1d1130;
+  --bs-tertiary-bg-rgb: 29, 17, 48;
+  --bs-border-color: #33204f;
+  --bs-link-color: #d8b4fe;
+  --bs-link-color-rgb: 216, 180, 254;
+  --bs-link-hover-color: #f9a8d4;
+  --bs-link-hover-color-rgb: 249, 168, 212;
+}
+[data-pvm-theme=neon] body { background-image: radial-gradient(circle at 0 0, rgba(124, 58, 237, .10), transparent 40rem), radial-gradient(circle at 100% 100%, rgba(219, 39, 119, .08), transparent 40rem); background-attachment: fixed; }
+[data-pvm-theme=neon][data-bs-theme=dark] body { background-image: radial-gradient(circle at 0 0, rgba(147, 51, 234, .25), transparent 40rem), radial-gradient(circle at 100% 100%, rgba(219, 39, 119, .18), transparent 40rem); }
+[data-pvm-theme=neon] .card { border-image: none; box-shadow: 0 4px 18px rgba(124, 58, 237, .07); }
+[data-pvm-theme=neon][data-bs-theme=dark] .card { box-shadow: 0 0 0 1px rgba(192, 132, 252, .12), 0 0 26px rgba(168, 85, 247, .12); }
+[data-pvm-theme=neon] .card-header { border-bottom: 2px solid transparent; border-image: var(--pvm-gradient) 1; font-weight: 600; }
+[data-pvm-theme=neon] .btn-primary,
+[data-pvm-theme=neon] .list-group-item.active { background-image: var(--pvm-gradient); border-color: transparent; color: #fff; }
+[data-pvm-theme=neon] .btn-primary:hover { filter: brightness(1.08); }
+
+/* Terminal: monospace, square corners, green accent */
+[data-pvm-theme=terminal] {
+  --pvm-accent: #15803d;
+  --pvm-accent-rgb: 21, 128, 61;
+  --pvm-accent-hover: #166534;
+  --pvm-accent-contrast: #fff;
+  --pvm-page: #f3f6f3;
+  --bs-body-bg: #fcfdfc;
+  --bs-body-bg-rgb: 252, 253, 252;
+  --bs-tertiary-bg: #eef3ee;
+  --bs-tertiary-bg-rgb: 238, 243, 238;
+  --bs-border-color: #c9d6ca;
+  --bs-border-radius: 0;
+  --bs-border-radius-sm: 0;
+  --bs-border-radius-lg: 0;
+  --bs-border-radius-xl: 0;
+  --bs-body-font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  --bs-body-font-size: .9rem;
+  --bs-link-color: #15803d;
+  --bs-link-color-rgb: 21, 128, 61;
+  --bs-link-hover-color: #14532d;
+  --bs-link-hover-color-rgb: 20, 83, 45;
+}
+[data-pvm-theme=terminal][data-bs-theme=dark] {
+  --pvm-accent: #22c55e;
+  --pvm-accent-rgb: 34, 197, 94;
+  --pvm-accent-hover: #4ade80;
+  --pvm-accent-contrast: #052e16;
+  --pvm-page: #050805;
+  --bs-body-bg: #0a110b;
+  --bs-body-bg-rgb: 10, 17, 11;
+  --bs-body-color: #c8e6c9;
+  --bs-body-color-rgb: 200, 230, 201;
+  --bs-tertiary-bg: #0f1a10;
+  --bs-tertiary-bg-rgb: 15, 26, 16;
+  --bs-border-color: #1f3b24;
+  --bs-link-color: #4ade80;
+  --bs-link-color-rgb: 74, 222, 128;
+  --bs-link-hover-color: #86efac;
+  --bs-link-hover-color-rgb: 134, 239, 172;
+}
+/* prompt sign before card titles (not in flex headers, where it would be a separate item) */
+[data-pvm-theme=terminal] .card-header:not(.d-flex)::before { content: "> "; color: var(--pvm-accent); }
+[data-pvm-theme=terminal] .btn { --bs-btn-font-family: var(--bs-body-font-family); }
+
+/* shared: page background behind the cards and the accent in components */
+html:not([data-pvm-theme=classic]) body { background-color: var(--pvm-page); }
+html:not([data-pvm-theme=classic]) {
+  --bs-primary: var(--pvm-accent);
+  --bs-primary-rgb: var(--pvm-accent-rgb);
+  --bs-primary-text-emphasis: var(--pvm-accent-hover);
+  --bs-primary-bg-subtle: rgba(var(--pvm-accent-rgb), .12);
+  --bs-primary-border-subtle: rgba(var(--pvm-accent-rgb), .35);
+  --bs-focus-ring-color: rgba(var(--pvm-accent-rgb), .25);
+}
+html:not([data-pvm-theme=classic]) .card { --bs-card-cap-bg: var(--bs-tertiary-bg); }
+/* info boxes (e.g. the contact box) in the colors of the look */
+html:not([data-pvm-theme=classic]) .alert-info {
+  --bs-alert-color: var(--bs-body-color);
+  --bs-alert-bg: rgba(var(--pvm-accent-rgb), .08);
+  --bs-alert-border-color: rgba(var(--pvm-accent-rgb), .3);
+  --bs-alert-link-color: var(--bs-link-color);
+}
+html:not([data-pvm-theme=classic]) .btn-primary {
+  --bs-btn-color: var(--pvm-accent-contrast);
+  --bs-btn-bg: var(--pvm-accent);
+  --bs-btn-border-color: var(--pvm-accent);
+  --bs-btn-hover-color: var(--pvm-accent-contrast);
+  --bs-btn-hover-bg: var(--pvm-accent-hover);
+  --bs-btn-hover-border-color: var(--pvm-accent-hover);
+  --bs-btn-active-color: var(--pvm-accent-contrast);
+  --bs-btn-active-bg: var(--pvm-accent-hover);
+  --bs-btn-active-border-color: var(--pvm-accent-hover);
+  --bs-btn-disabled-color: var(--pvm-accent-contrast);
+  --bs-btn-disabled-bg: var(--pvm-accent);
+  --bs-btn-disabled-border-color: var(--pvm-accent);
+  --bs-btn-focus-shadow-rgb: var(--pvm-accent-rgb);
+}
+html:not([data-pvm-theme=classic]) .btn-outline-primary {
+  --bs-btn-color: var(--pvm-accent);
+  --bs-btn-border-color: var(--pvm-accent);
+  --bs-btn-hover-color: var(--pvm-accent-contrast);
+  --bs-btn-hover-bg: var(--pvm-accent);
+  --bs-btn-hover-border-color: var(--pvm-accent);
+  --bs-btn-active-color: var(--pvm-accent-contrast);
+  --bs-btn-active-bg: var(--pvm-accent);
+  --bs-btn-active-border-color: var(--pvm-accent);
+  --bs-btn-disabled-color: var(--pvm-accent);
+  --bs-btn-disabled-border-color: var(--pvm-accent);
+  --bs-btn-focus-shadow-rgb: var(--pvm-accent-rgb);
+}
+html:not([data-pvm-theme=classic]) .btn-link { --bs-btn-color: var(--bs-link-color); --bs-btn-hover-color: var(--bs-link-hover-color); }
+html:not([data-pvm-theme=classic]) .list-group {
+  --bs-list-group-active-color: var(--pvm-accent-contrast);
+  --bs-list-group-active-bg: var(--pvm-accent);
+  --bs-list-group-active-border-color: var(--pvm-accent);
+}
+html:not([data-pvm-theme=classic]) .nav-pills { --bs-nav-pills-link-active-bg: var(--pvm-accent); --bs-nav-pills-link-active-color: var(--pvm-accent-contrast); }
+html:not([data-pvm-theme=classic]) .nav { --bs-nav-link-color: var(--bs-link-color); --bs-nav-link-hover-color: var(--bs-link-hover-color); }
+html:not([data-pvm-theme=classic]) .progress,
+html:not([data-pvm-theme=classic]) .progress-stacked { --bs-progress-bar-bg: var(--pvm-accent); }
+html:not([data-pvm-theme=classic]) .dropdown-menu { --bs-dropdown-link-active-bg: var(--pvm-accent); --bs-dropdown-link-active-color: var(--pvm-accent-contrast); }
+html:not([data-pvm-theme=classic]) .pagination { --bs-pagination-active-bg: var(--pvm-accent); --bs-pagination-active-border-color: var(--pvm-accent); --bs-pagination-color: var(--bs-link-color); }
+html:not([data-pvm-theme=classic]) .form-control:focus,
+html:not([data-pvm-theme=classic]) .form-select:focus,
+html:not([data-pvm-theme=classic]) .form-check-input:focus {
+  border-color: rgba(var(--pvm-accent-rgb), .6);
+  box-shadow: 0 0 0 .25rem rgba(var(--pvm-accent-rgb), .25);
+}
+html:not([data-pvm-theme=classic]) .form-check-input:checked { background-color: var(--pvm-accent); border-color: var(--pvm-accent); }
+html:not([data-pvm-theme=classic]) .form-range::-webkit-slider-thumb { background-color: var(--pvm-accent); }
+html:not([data-pvm-theme=classic]) .form-range::-moz-range-thumb { background-color: var(--pvm-accent); }
+
+/* swatches of the look picker in the profile (fixed colors: light page, card, accent) */
+.pvm-swatch { display: inline-flex; border: 1px solid var(--bs-border-color); border-radius: .25rem; overflow: hidden; vertical-align: middle; }
+.pvm-swatch span { display: block; width: 1rem; height: 1rem; }
+.pvm-swatch[data-swatch=classic] span:nth-child(1) { background: #f8f9fa; }
+.pvm-swatch[data-swatch=classic] span:nth-child(2) { background: #fff; }
+.pvm-swatch[data-swatch=classic] span:nth-child(3) { background: #0d6efd; }
+.pvm-swatch[data-swatch=graphite] span:nth-child(1) { background: #eef1f5; }
+.pvm-swatch[data-swatch=graphite] span:nth-child(2) { background: #151d2c; }
+.pvm-swatch[data-swatch=graphite] span:nth-child(3) { background: #475569; }
+.pvm-swatch[data-swatch=amber] span:nth-child(1) { background: #f7f1e6; }
+.pvm-swatch[data-swatch=amber] span:nth-child(2) { background: #1e1811; }
+.pvm-swatch[data-swatch=amber] span:nth-child(3) { background: #f59e0b; }
+.pvm-swatch[data-swatch=terminal] span:nth-child(1) { background: #f3f6f3; }
+.pvm-swatch[data-swatch=terminal] span:nth-child(2) { background: #0a110b; }
+.pvm-swatch[data-swatch=terminal] span:nth-child(3) { background: #22c55e; }
+.pvm-swatch[data-swatch=neon] span:nth-child(1) { background: #f6f2ff; }
+.pvm-swatch[data-swatch=neon] span:nth-child(2) { background: #150c22; }
+.pvm-swatch[data-swatch=neon] span:nth-child(3) { background: linear-gradient(90deg, #7c3aed, #db2777); }
