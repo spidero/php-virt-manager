@@ -78,7 +78,7 @@
         </table>
       </div>
       <div class="col-md-6 text-center">
-{if $active}
+{if $active && $graphics}
         <img id="screenshot" src="screenshot.php?node={$node|escape:'url'}" alt="{'screen of %s'|t:$node}" class="img-fluid border" style="max-height: 240px;">
         <div><small class="text-body-secondary">{'screen preview, refreshed every 5 s'|t}</small></div>
 {/if}
