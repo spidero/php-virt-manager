@@ -246,6 +246,8 @@ them in bug reports.
   JSON webhook or e-mail (SMTP): failed background tasks and schedules,
   crashed machines, low space in storage pools or the backup directory, new
   releases
+- Prometheus metrics (`metrics.php`): hosts, machines (CPU, memory, disk and
+  network counters, state, tags), storage pools, backups and background jobs
 - tags on machines (e.g. `web`, `production`, `team-a`): shown in the
   machine table, which filters by a tag; set on the machine page or with the
   API (`PUT /domains/{name}/tags`, `GET /domains?tag=`)
@@ -538,6 +540,36 @@ machines (all connections), free space below `$notify_space_percent` (default
 by `bin/cron.php` every minute; each is reported once and again only after it
 was cleared and comes back. Delivery problems are shown on the page and in the
 action log.
+
+## Prometheus metrics
+
+`metrics.php` serves the metrics of all connections in the Prometheus text
+format. It needs an API token (profile → API tokens) of a role that sees the
+hosts (viewer or higher):
+
+```yaml
+scrape_configs:
+  - job_name: php-virt-manager
+    scheme: https
+    metrics_path: /metrics.php
+    authorization: {type: Bearer, credentials: pvm_...}
+    tls_config: {insecure_skip_verify: true}   # self-signed certificate
+    static_configs: [{targets: ['panel.example.com:8443']}]
+```
+
+| Metric | Labels |
+|--------|--------|
+| `pvm_up`, `pvm_host_cpus`, `pvm_host_memory_bytes`, `pvm_host_cpu_usage_percent` | `conn` (`type` for memory) |
+| `pvm_domain_info` (tags), `pvm_domain_state`, `pvm_domain_running`, `pvm_domain_vcpus`, `pvm_domain_memory_bytes`, `pvm_domain_memory_used_bytes` | `conn`, `domain` |
+| `pvm_domain_cpu_seconds_total`, `pvm_domain_disk_read_bytes_total`, `pvm_domain_disk_written_bytes_total`, `pvm_domain_network_receive_bytes_total`, `pvm_domain_network_transmit_bytes_total` (running machines) | `conn`, `domain` |
+| `pvm_pool_capacity_bytes`, `pvm_pool_allocation_bytes`, `pvm_pool_available_bytes` | `conn`, `pool` |
+| `pvm_backups`, `pvm_backup_last_timestamp_seconds`, `pvm_backup_size_bytes` | `conn`, `domain` |
+| `pvm_jobs` | `status` |
+
+Example: CPU use of a machine in % of one core -
+`rate(pvm_domain_cpu_seconds_total{domain="web-01"}[5m]) * 100`; machines
+without a backup in the last 2 days -
+`time() - pvm_backup_last_timestamp_seconds > 172800`.
 
 ## Cloud images
 
