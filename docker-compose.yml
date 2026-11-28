@@ -9,7 +9,7 @@ services:
     environment:
       TZ: Europe/Warsaw                  # time zone of the panel and snapshot schedules
       PVM_USER: admin
-      PVM_PASSWORD: admin          # or PVM_PASSWORD_HASH
+      # PVM_PASSWORD: change-me          # or PVM_PASSWORD_HASH
       PVM_READONLY: "0"
       HTTP_PORT: "9080"
       HTTPS_PORT: "9443"
