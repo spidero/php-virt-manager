@@ -8,15 +8,18 @@ FPM_SOCK=/run/php/php-virt-manager.sock
 
 # start banner: version (from the image build), author and where to report problems
 read -r PVM_VERSION PVM_REVISION < "$APP_DIR/VERSION" 2>/dev/null || { PVM_VERSION=dev; PVM_REVISION=unknown; }
-# in a frame of box drawing characters (they join in every terminal font), sized to the
-# longest line; the text itself is ASCII, so awk's length() counts characters
-awk '{ line[NR] = $0; if (length($0) > w) w = length($0) }
-     END {
-         bar = ""; for (i = 0; i < w + 2; i++) bar = bar "─"
-         print "┌" bar "┐"
-         for (i = 1; i <= NR; i++) printf "│ %-" w "s │\n", line[i]
-         print "└" bar "┘"
-     }' <<EOF
+# stdin in a frame of box drawing characters (they join in every terminal font), sized
+# to the longest line; the text itself is ASCII, so awk's length() counts characters
+box() {
+    awk '{ line[NR] = $0; if (length($0) > w) w = length($0) }
+         END {
+             bar = ""; for (i = 0; i < w + 2; i++) bar = bar "─"
+             print "┌" bar "┐"
+             for (i = 1; i <= NR; i++) printf "│ %-" w "s │\n", line[i]
+             print "└" bar "┘"
+         }'
+}
+box <<EOF
 php-virt-manager $PVM_VERSION
 revision $(printf '%.7s' "$PVM_REVISION"), $(php -r 'echo "PHP ", PHP_VERSION;')
 
@@ -60,12 +63,36 @@ else
     echo "WARNING: $SOCK not found - mount /var/run/libvirt from the host" >&2
 fi
 
+# accounts already in the user database (data volume kept from an earlier container):
+# config.php only seeds the first user, so a newly generated password would not apply
+# (read-only and as www-data: a database file created by root would not be writable)
+USERS_EXIST=0
+if [ -f "$APP_DIR/data/panel.sqlite" ]; then
+    USERS_EXIST=$(su -s /bin/sh www-data -c "php -d display_errors=stderr -r 'try {
+        \$db = new PDO(\"sqlite:$APP_DIR/data/panel.sqlite\", null, null, [PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]);
+        echo (int)\$db->query(\"SELECT COUNT(*) FROM users\")->fetchColumn() > 0 ? 1 : 0;
+    } catch (Throwable \$e) { echo 0; }'" 2>/dev/null || echo 0)
+fi
+
+# password line for the login banner printed at the end
+if [ -n "${PVM_PASSWORD:-}" ]; then
+    LOGIN_PASSWORD="(from PVM_PASSWORD)"
+elif [ -n "${PVM_PASSWORD_HASH:-}" ]; then
+    LOGIN_PASSWORD="(from PVM_PASSWORD_HASH)"
+elif [ "$USERS_EXIST" = 1 ]; then
+    LOGIN_PASSWORD="(unchanged - set PVM_PASSWORD to reset it)"
+else
+    LOGIN_PASSWORD="(see config.php)"
+fi
+
 # config.php from environment unless mounted
 if [ ! -f "$APP_DIR/config.php" ] || [ -n "${PVM_PASSWORD:-}${PVM_PASSWORD_HASH:-}" ]; then
     HASH=${PVM_PASSWORD_HASH:-}
     if [ -z "$HASH" ]; then
         PASSWORD=${PVM_PASSWORD:-$(openssl rand -base64 12)}
-        [ -n "${PVM_PASSWORD:-}" ] || echo "Generated login: $PVM_USER / $PASSWORD (set PVM_PASSWORD to choose one)"
+        if [ -z "${PVM_PASSWORD:-}" ] && [ "$USERS_EXIST" = 0 ]; then
+            LOGIN_PASSWORD="$PASSWORD (generated - set PVM_PASSWORD to choose one)"
+        fi
         HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' "$PASSWORD")
     fi
     PVM_HASH="$HASH" php -r '
@@ -128,5 +155,21 @@ rm -f /etc/php/8.5/fpm/pool.d/www.conf
 fill "$APP_DIR/deploy/php-fpm-pool.conf.in" > /etc/php/8.5/fpm/pool.d/php-virt-manager.conf
 mkdir -p /run/php "$APP_DIR/data/tokens"
 chown -R www-data:www-data "$APP_DIR/data"
+
+# login and addresses: first address of the host (host networking), else the hostname
+HOST=$(hostname -I 2>/dev/null | awk '{ print $1 }')
+HOST=${HOST:-$(hostname)}
+box <<EOF
+Login
+  User:      $PVM_USER
+  Password:  $LOGIN_PASSWORD
+
+Addresses
+  Panel:     https://$HOST:$HTTPS_PORT/
+  HTTP:      http://$HOST:$HTTP_PORT/ (redirects to HTTPS)
+  API:       https://$HOST:$HTTPS_PORT/api.php
+  Console:   websockify on 127.0.0.1:$WS_PORT (served by the panel at /websockify)
+  libvirt:   $LIBVIRT_URI$( [ "${PVM_READONLY:-0}" = 1 ] && echo ' (read-only)' )
+EOF
 
 exec "$@"
