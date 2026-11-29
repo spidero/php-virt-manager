@@ -246,7 +246,10 @@ them in bug reports.
   also live) and PCI devices (next start, needs IOMMU)
 - migration to another hypervisor for administrators (live for a running
   machine, optionally copying the disks; the definition for a shut off one)
-  as a background job with progress
+  as a background job with progress, checked first on the destination: free
+  memory, networks and host bridges, storage pools for the disk files, the
+  processor (vendor and model with the host CPU passed through) and a machine
+  of the same name - errors stop it unless overridden, warnings are shown
 - cloning in the background with a choice per disk (copy, share the same
   file, leave out) and deleting machines with a choice of disks; disks used
   by other machines are protected
@@ -308,6 +311,13 @@ them in bug reports.
 - several hypervisors (local or `qemu+ssh://`) switchable in the menu; added,
   tested and removed by administrators on the *Connections* page (or fixed in
   `config.php`)
+- *Cluster* page (with more than one hypervisor): a tile per host (online,
+  machines, CPU and memory use, memory assigned to running machines, storage
+  pools) and one table of the machines of all hypervisors, filtered by tag
+- evacuating a host for maintenance: a plan sends every running machine
+  (optionally also shut off ones) to the host with the most free memory that
+  passes the migration checks; after confirmation the migrations run one after
+  another as background jobs, machines without a suitable host stay
 - REST API with per-user tokens (same permissions as the user's role)
 - background task queue with progress bars, action log with rotation
 

@@ -33,6 +33,7 @@ require_once __DIR__.'/tags.php';
 require_once __DIR__.'/import.php';
 require_once __DIR__.'/notify.php';
 require_once __DIR__.'/metrics.php';
+require_once __DIR__.'/cluster.php';
 require_once __DIR__.'/api.php';
 
 // $GLOBALS works both at file scope (web, cron) and when included from a function (tests)
