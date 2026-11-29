@@ -27,7 +27,9 @@ Spanish and Ukrainian.
 [REST API](#rest-api) · [Console](#console) · [Development](#development) ·
 [Security notes](#security-notes)
 
-![Machine details](.github/screenshots/vm-details.png)
+![A new machine from a cloud image in under a minute: form, background task, machine page, console](.github/screenshots/demo.gif)
+
+*A new machine from a cloud image: the form, the background task (sped up), the machine page and the browser console.*
 
 ## Quick start with Docker
 
