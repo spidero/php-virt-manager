@@ -33,6 +33,9 @@
 {/if}
   <div class="list-group list-group-flush">
     <a href="index.php" class="list-group-item list-group-item-action py-2{if $page=='index'} active{/if}">{if $can.view}{'Hypervisor'|t}{else}{'My machines'|t}{/if}</a>
+{if $can.view && count($connections) > 1}
+    <a href="cluster.php" class="list-group-item list-group-item-action py-2{if $page=='cluster'} active{/if}">{'Cluster'|t}</a>
+{/if}
 {if $can.view}
     <a href="storage.php" class="list-group-item list-group-item-action py-2{if $page=='storage'} active{/if}">{'Storage'|t}</a>
     <a href="network.php" class="list-group-item list-group-item-action py-2{if $page=='network'} active{/if}">{'Networks'|t}</a>

@@ -271,8 +271,10 @@
 {/foreach}
       </select>
       <div class="form-check mb-0"><input type="checkbox" class="form-check-input" id="copy_storage" name="copy_storage" value="1"> <label class="form-check-label small" for="copy_storage">{'copy the disks (no shared storage)'|t}</label></div>
+      <div class="form-check mb-0"><input type="checkbox" class="form-check-input" id="force_migrate" name="force" value="1"> <label class="form-check-label small" for="force_migrate">{'ignore failed checks'|t}</label></div>
       <button type="submit" class="btn btn-outline-primary btn-sm">{'Migrate'|t}</button>
     </form>
+    <div class="form-text">{'Before the migration the destination is checked: free memory, networks and bridges, storage pools for the disks, the processor and a machine of the same name.'|t}</div>
     <div class="form-text">{'A running machine moves live (it keeps running), a shut off one as its definition only. With copied disks the destination needs storage pools with the same paths; otherwise both hosts need the disks on shared storage.'|t}</div>
 {else}
     <p class="small text-body-secondary mb-0">{'Add another hypervisor on the Connections page to migrate machines.'|t}</p>

@@ -155,9 +155,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('warning', t('The machine is already being migrated.'));
             redirect($node_url);
         }
-        $id = job_create('migrate', ['name' => $node, 'conn' => connection_current_key(), 'dest' => $dest, 'copy_storage' => !empty($_POST['copy_storage'])]);
-        action_log('migrate_queued', $node, true, $list[$dest]['uri'].' (job #'.$id.')');
-        flash_set('success', t('Migration of %s to %s started in the background (job #%d).', $node, $list[$dest]['label'], $id));
+        // checks on the destination (memory, networks, storage pools, processor); errors stop
+        // the migration unless the administrator overrides them, warnings go with the message
+        $copy_storage = !empty($_POST['copy_storage']);
+        $problems = cluster_migration_problems((string)libvirt_domain_get_xml_desc($res, null), (bool)libvirt_domain_is_active($res), $copy_storage,
+            cluster_host_facts(@libvirt_connect($list[$dest]['uri'], true), $list[$dest]['uri']),
+            cluster_host_cpu((string)@libvirt_connect_get_capabilities($con)));
+        $texts = implode(' ', array_column($problems, 'text'));
+        if (cluster_has_errors($problems) && empty($_POST['force'])) {
+            action_log('migrate_check', $node, false, $list[$dest]['uri'].': '.$texts);
+            flash_set('danger', t('Migration to %s stopped by the checks:', $list[$dest]['label']).' '.$texts);
+            redirect($node_url);
+        }
+        $id = job_create('migrate', ['name' => $node, 'conn' => connection_current_key(), 'dest' => $dest, 'copy_storage' => $copy_storage]);
+        action_log('migrate_queued', $node, true, $list[$dest]['uri'].' (job #'.$id.')'.($texts !== '' ? ' '.$texts : ''));
+        flash_set($problems ? 'warning' : 'success', t('Migration of %s to %s started in the background (job #%d).', $node, $list[$dest]['label'], $id)
+            .($texts !== '' ? ' '.$texts : ''));
         redirect('jobs.php');
     }
     elseif ($action === 'discard_save') {
